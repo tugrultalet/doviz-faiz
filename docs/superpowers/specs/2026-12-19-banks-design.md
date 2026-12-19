@@ -14,7 +14,7 @@ Ayda bir tüm banka/cüzdan dökümlerini (PDF veya mobil ekran görüntüsü) t
 Gayrimenkul, gelir/gider, borç/alacak, arşive alma ve notlar (sonraki aşamalar). Şirket-şahıs arası para transferi takibi (gelir/gider aşamasında ele alınır).
 
 ## Kısıtlar
-- Mevcut yığın: Hono + Netlify (statik `public/` + `/api/*` fonksiyonu). Veritabanı ve giriş yok.
+- Mevcut yığın (API): Hono + Netlify (statik `public/` + `/api/*` fonksiyonu). Veritabanı ve giriş yok.
 - Veri çok hassas: giriş olmadan yayına çıkmaz; tek kullanıcılı.
 - Netlify istek gövdesi sınırı küçük (~6 MB): dosyalar önce depolamaya yüklenir, okuma oradan başlar.
 
@@ -30,7 +30,8 @@ Veri: **Supabase** (Postgres + Auth + Storage), tek kullanıcılı giriş. (Seç
 - Yüklenen dosya okuma bittikten sonra silinir (varsayılan); ileride arşive bağlama opsiyonu eklenebilir.
 - Aylık bakiye kayıtları hesap + ay bazında saklanır; geçen aya göre fark bundan hesaplanır.
 - Altın bakiye gram + USD karşılığı olarak tutulur.
-- Arayüz referansı: `public/servet.html` prototipi (atılacak; gerçek sayfa ayrı yazılır).
+- **Arayüz (kullanıcı isteği: mevcut arayüz beğenilmiyor):** shadcn/ui + Tailwind, üstüne yarı saydam "liquid glass" teması (bulanık arka plan, ince kenarlık, yumuşak gölge; açık ve koyu mod). shadcn React ister, mevcut site düz HTML/JS olduğu için Servet aynı repoda ayrı bir Vite + React uygulaması (`servet/`) olarak kurulur; `public/servet/` içine derlenir ve `/servet/` adresinden sunulur. Eski sayfalara dokunulmaz.
+- `public/servet.html` prototipi atılacak referanstır; gerçek arayüz yeni uygulamada yazılır.
 
 ## Builder'a bırakılanlar
 Tablo şemasının ayrıntıları, istem (prompt) ve çıktı şeması, hata/yeniden deneme davranışı, çok sayfalı PDF sınırları, kur kaynağı (mevcut TCMB/ECB altyapısı).
