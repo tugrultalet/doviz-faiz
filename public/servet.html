@@ -176,10 +176,10 @@ const props=[
  {n:"Riva Villa 475",v:1300000,rent:0,t:"Oturulan ev",cls:"Konut"},
  {n:"Riva 1100",v:320000,rent:0,t:"Arsa/ev",cls:"Konut"},
  {n:"Iznik",v:270000,rent:0,t:"Arsa",cls:"Konut"},
- {n:"Dumankaya 441",v:600000,rent:2559,t:"Overcodex – Murat",since:"14 Ağu 2024",cls:"Konut",exp:[["Aidat",9500],["Tadilat (kombi)",18000]]},
- {n:"Dumankaya 233",v:300000,rent:1032,t:"Kiracı yok",since:"15 Ara 2024",cls:"Konut",exp:[["Aidat",6200]]},
- {n:"Ataşehir KG",v:180000,rent:954,t:"Vakur Can Çevik",since:"4 Ara 2023",cls:"Konut",exp:[["DASK",1000]]},
- {n:"Libadiye Doğanay",v:120000,rent:545,t:"Onur Akgül",since:"2 Eki 2021",cls:"Konut",exp:[["Emlak vergisi",1500]]},
+ {n:"Dumankaya 441",v:600000,rent:2559,t:"Overcodex – Murat",since:"14 Ağu 2024",cls:"Konut",exp:[["Aidat",1200],["Tadilat (kombi)",450]]},
+ {n:"Dumankaya 233",v:300000,rent:1032,t:"Kiracı adı girilmemiş",since:"15 Ara 2024",cls:"Konut",exp:[["Aidat",800]]},
+ {n:"Ataşehir KG",v:180000,rent:954,t:"Vakur Can Çevik",since:"4 Ara 2023",cls:"Konut",exp:[["DASK",40]]},
+ {n:"Libadiye Doğanay",v:120000,rent:545,t:"Onur Akgül",since:"2 Eki 2021",cls:"Konut",exp:[["Emlak vergisi",60]]},
  {n:"Mercedes",v:146014,rent:0,t:"Araç",cls:"Araç"},
  {n:"Range Rover",v:100000,rent:0,t:"Araç",cls:"Araç"},
  {n:"Harley Davidson",v:22000,rent:0,t:"Araç",cls:"Araç"},
@@ -238,7 +238,7 @@ function render(){
   // real estate
   const rentMo=rented.reduce((s,p)=>s+p.rent,0),expMo=rented.reduce((s,p)=>s+(p.exp||[]).reduce((a,e)=>a+e[1],0),0)/12;
   $("r-val").textContent=money(reTry,1);$("r-rent").textContent=money(rentMo*fx.USD)+" / ay";$("r-exp").textContent=money(expMo*fx.USD);$("r-roi").textContent="%"+fmt((rentMo*12-expMo*12)/rentV*100,2);
-  $("props").innerHTML=rented.map(p=>{const e=(p.exp||[]),et=e.reduce((s,x)=>s+x[1],0);const roi=(p.rent*12-et)/p.v*100;return `<div class="card prop"><div class="top"><div><b>${p.n}</b><div class="muted small">${p.t}${p.since?" · sözleşme "+p.since:""}</div></div><span class="tag">${p.t==="Kiracı yok"?"BOŞ":"KİRADA"}</span></div>
+  $("props").innerHTML=rented.map(p=>{const e=(p.exp||[]),et=e.reduce((s,x)=>s+x[1],0);const roi=(p.rent*12-et)/p.v*100;return `<div class="card prop"><div class="top"><div><b>${p.n}</b><div class="muted small">${p.t}${p.since?" · sözleşme "+p.since:""}</div></div><span class="tag">${"KİRADA"}</span></div>
   <div class="grid g3" style="gap:8px"><div><div class="muted small">Tahmini değer</div><b class="num">${money(p.v*fx.USD,1)}</b></div><div><div class="muted small">Aylık kira</div><b class="num">${fmt(p.rent)} $</b></div><div><div class="muted small">Net ROI</div><b>%${fmt(roi,2)}</b></div></div>
   <div class="muted small">Ev sahibi masrafları (bu yıl): ${e.map(x=>x[0]+" "+fmt(x[1])+" $").join(" · ")||"yok"}</div><div style="display:flex;gap:6px"><button class="btn small">+ Masraf</button><button class="btn small">Değeri güncelle</button><button class="btn small">Kiracı / sözleşme</button></div></div>`}).join("");
   $("idle").innerHTML=props.filter(p=>!p.rent).map(p=>`<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--bd)"><span>${p.n} <span class="tag">${p.t}</span></span><b class="num">${money(p.v*fx.USD,1)}</b></div>`).join("");
