@@ -44,6 +44,42 @@ input[type=range]{accent-color:var(--ac);padding:0}
 .modal{position:fixed;inset:0;background:rgba(10,13,26,.45);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}.modal.on{display:flex}.modal .box{background:var(--glass);border:1px solid var(--bd);backdrop-filter:blur(30px) saturate(160%);border-radius:24px;padding:22px;max-width:520px;width:100%;max-height:90vh;overflow:auto;box-shadow:var(--shadow)}
 .view{display:none}.view.on{display:block}
 .spark{width:100%;height:90px}
+
+/* ===== Tasarım yönleri: html[data-style] ===== */
+body:before,body:after{display:none}
+.stylesw{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+/* 1) SADE: Apple tarzı, açık, ferah */
+:root[data-style=sade]{color-scheme:light;--bg:#f5f5f7;--glass:#ffffff;--glass2:#f5f5f7;--bd:#e8e8ed;--bd2:#e8e8ed;--tx:#1d1d1f;--tx2:#515154;--mu:#86868b;--ac:#0071e3;--s1:#fff;--s2:#f0f0f3;--shadow:0 1px 2px rgba(0,0,0,.04);--goodbg:#e8f7ee;--good:#1a7f45;--badbg:#fdeceb;--bad:#c4281c;--warnbg:#fff4d6;--warn:#8a5a00;--usd:#0071e3;--tl:#30b46c;--re:#8e5cf0}
+:root[data-style=sade] .card{backdrop-filter:none;border-radius:22px;padding:26px;box-shadow:var(--shadow)}
+:root[data-style=sade] .hero .big{font-size:64px;font-weight:600;letter-spacing:-2.5px}
+:root[data-style=sade] .kpi .v{font-size:28px;font-weight:600}
+:root[data-style=sade] .tabs,:root[data-style=sade] .seg{backdrop-filter:none;background:#e8e8ed;border-color:transparent}
+:root[data-style=sade] .tabs button.on,:root[data-style=sade] .seg button.on{background:#fff}
+:root[data-style=sade] .modal .box{backdrop-filter:none;background:#fff}
+:root[data-style=sade] .proto{backdrop-filter:none}
+:root[data-style=sade] .wrap{max-width:980px}
+:root[data-style=sade] .grid,:root[data-style=sade] .card{margin-bottom:18px}
+:root[data-style=sade] .grid{gap:18px}
+:root[data-style=sade] .grid>.card{margin:0}
+/* 2) TERMİNAL: koyu, yoğun, veri odaklı */
+:root[data-style=terminal]{color-scheme:dark;--bg:#0b0e14;--glass:#11151d;--glass2:#161b26;--bd:#1f2633;--bd2:#1f2633;--tx:#e6edf3;--tx2:#aab4c0;--mu:#7d8896;--ac:#3fb950;--s1:#11151d;--s2:#1a202c;--shadow:none;--goodbg:rgba(63,185,80,.16);--good:#56d364;--badbg:rgba(248,81,73,.16);--bad:#ff7b72;--warnbg:rgba(210,153,34,.18);--warn:#e3b341;--usd:#58a6ff;--eur:#f0883e;--tl:#3fb950;--gold:#e3b341;--re:#bc8cff}
+:root[data-style=terminal] body{font-size:13px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+:root[data-style=terminal] .card{backdrop-filter:none;border-radius:8px;padding:12px 14px;margin-bottom:8px}
+:root[data-style=terminal] .grid{gap:8px}
+:root[data-style=terminal] .hero .big{font-size:34px;letter-spacing:-1px}
+:root[data-style=terminal] .kpi .v{font-size:17px}
+:root[data-style=terminal] h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mu)}
+:root[data-style=terminal] th,:root[data-style=terminal] td{padding:5px 6px}
+:root[data-style=terminal] .btn,:root[data-style=terminal] .tabs,:root[data-style=terminal] .seg,:root[data-style=terminal] .tabs button,:root[data-style=terminal] .seg button,:root[data-style=terminal] input,:root[data-style=terminal] textarea{border-radius:6px;backdrop-filter:none}
+:root[data-style=terminal] .btn.pri{box-shadow:none;color:#04210d}
+:root[data-style=terminal] .bar{height:6px;border-radius:3px}
+:root[data-style=terminal] .proto{backdrop-filter:none}
+:root[data-style=terminal] .modal .box{backdrop-filter:none;background:#11151d;border-radius:10px}
+:root[data-style=terminal] .wrap{max-width:1250px}
+/* 3) CAM (kontrollü): tek ton zemin, belirgin cam kartlar */
+:root[data-style=cam] body{background:linear-gradient(160deg,var(--bg),var(--bg))}
+:root[data-style=cam]{--bg:#dfe6f2;--glass:rgba(255,255,255,.6);--bd:rgba(255,255,255,.9)}
+@media(prefers-color-scheme:dark){:root[data-style=cam]{--bg:#0f1424;--glass:rgba(40,48,80,.5);--bd:rgba(255,255,255,.16)}}
 </style>
 </head>
 <body>
@@ -51,7 +87,7 @@ input[type=range]{accent-color:var(--ac);padding:0}
 <div class="wrap">
 <header class="top">
   <div><h1>Servet</h1><div class="muted small" id="rates"></div></div>
-  <div class="seg" id="cur"><button data-c="TRY" class="on">₺ TL</button><button data-c="USD">$ USD</button></div>
+  <div class="stylesw"><div class="seg" id="sty"><button data-s="sade">1 Sade</button><button data-s="terminal">2 Koyu yoğun</button><button data-s="cam">3 Cam</button></div><div class="seg" id="cur"><button data-c="TRY" class="on">₺ TL</button><button data-c="USD">$ USD</button></div></div>
 </header>
 <nav class="tabs" id="tabs">
   <button data-v="home" class="on">Ana ekran</button><button data-v="banks">Bankalar</button><button data-v="re">Gayrimenkul</button><button data-v="cf">Gelir / Gider</button><button data-v="arch">Arşiv</button>
@@ -287,6 +323,9 @@ $("parse").onclick=async()=>{if(!queue.length)queue=names.slice();showFiles();co
 function openArchive(){const last=archive[archive.length-1];const dc=cash-last.cashU*50.44,dr=reTry-last.reU*50.44;let m=`Nakit ${sgn(dc)}, gayrimenkul ${sgn(dr)}.`;if(dc>0&&dr<0&&Math.abs(dc+dr)<Math.abs(dc)*.3)m+=" Gayrimenkul düşüp nakit artmış: <b>bir satış mı oldu?</b>";else m+=" Büyük bir hareket yok; değer tahmin güncellemesi olabilir.";$("m-auto").innerHTML=m;$("modal").classList.add("on")}
 function closeArchive(){$("modal").classList.remove("on")}
 function saveArchive(){const n=$("m-note").value.trim()||"(not yok)";archive.push({d:"19 Ara 2026",kur:fx.USD,cashU:cash/fx.USD,reU:reTry/fx.USD,note:n});closeArchive();render();document.querySelector('#tabs [data-v="arch"]').click()}
+function setStyle(v){document.documentElement.dataset.style=v;[...$("sty").children].forEach(x=>x.classList.toggle("on",x.dataset.s===v));try{localStorage.setItem("servet-style",v)}catch{}}
+$("sty").onclick=e=>{const b=e.target.closest("button");if(b)setStyle(b.dataset.s)};
+setStyle(new URLSearchParams(location.search).get("stil")||(()=>{try{return localStorage.getItem("servet-style")}catch{}})()||"sade");
 render();
 </script>
 </body>
