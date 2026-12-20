@@ -95,21 +95,17 @@ function Row({ row, onChange }: RowProps) {
         </div>
       </TableCell>
       <TableCell className="px-2 py-1.5">
-        {row.owner === null ? (
-          <select
-            aria-label={`${label} sahibi`}
-            value={row.ownerChoice ?? ""}
-            disabled={row.excluded}
-            onChange={(e) => onChange({ ownerChoice: (e.target.value || null) as Owner | null })}
-            className="h-7 rounded-md border border-input bg-card px-1.5 text-xs outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30"
-          >
-            <option value="">Seç…</option>
-            <option value="personal">Şahıs</option>
-            <option value="company">Şirket</option>
-          </select>
-        ) : (
-          <span className="text-xs text-muted-foreground">{row.owner === "personal" ? "Şahıs" : "Şirket"}</span>
-        )}
+        <select
+          aria-label={`${label} sahibi`}
+          value={row.ownerChoice ?? ""}
+          disabled={row.excluded}
+          onChange={(e) => onChange({ ownerChoice: (e.target.value || null) as Owner | null })}
+          className="h-7 rounded-md border border-input bg-card px-1.5 text-xs outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30"
+        >
+          {row.owner === null && <option value="">Seç…</option>}
+          <option value="personal">Şahıs</option>
+          <option value="company">Şirket</option>
+        </select>
       </TableCell>
       <TableCell className="px-2 py-1.5 text-right">
         <div className="inline-flex items-center justify-end gap-1">

@@ -16,7 +16,7 @@ export type SnapshotInput = {
 export type ReviewRow = MatchedRow & {
   id: string;
   excluded: boolean;
-  /** Chosen owner; starts as the row's own owner (null = not chosen yet). */
+  /** Chosen owner; starts as the row's own owner (null = not chosen yet). May be changed on any row; a change away from the row's own owner makes it a different account (accountId null on save). */
   ownerChoice: Owner | null;
   /** What the amount input shows. */
   amountText: string;
@@ -121,7 +121,8 @@ export function toSnapshotInputs(rows: ReviewRow[]): SnapshotInput[] {
 export type DiffTone = "up" | "down" | "flat" | "new";
 
 export function diffLabel(row: ReviewRow): { text: string; tone: DiffTone } {
-  if (row.prevAmount === null) return { text: "yeni", tone: "new" };
+  // A user-changed owner is a different account, so the old account's previous amount does not apply.
+  if (row.prevAmount === null || row.ownerChoice !== row.owner) return { text: "yeni", tone: "new" };
   const cur = rowAmount(row);
   if (cur === null) return { text: "—", tone: "flat" };
   const d = Math.round((cur - row.prevAmount) * 100) / 100;

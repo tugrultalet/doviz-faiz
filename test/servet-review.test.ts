@@ -244,3 +244,43 @@ describe("fix round 1", () => {
     expect(isValidMonth("26-01")).toBe(false);
   });
 });
+
+describe("owner override on a row that came with an owner", () => {
+  const setOwner = (rs: ReviewRow[], i: number, o: "personal" | "company"): ReviewRow[] =>
+    rs.map((r, j) => (j === i ? { ...r, ownerChoice: o } : r));
+
+  it("moving a matched row to the other owner sends accountId null and moves the group", () => {
+    const rs = setOwner(review([{ accountId: "acc-7" }]), 0, "company");
+    const g = groupByOwner(rs);
+    expect(g.personal).toHaveLength(0);
+    expect(g.company).toHaveLength(1);
+    const [o] = toSnapshotInputs(rs);
+    expect(o.accountId).toBeNull();
+    expect(o.owner).toBe("company");
+    expect(diffLabel(rs[0])).toEqual({ text: "yeni", tone: "new" });
+  });
+
+  it("changing back restores the accountId and the group", () => {
+    let rs = setOwner(review([{ accountId: "acc-7" }]), 0, "company");
+    rs = setOwner(rs, 0, "personal");
+    expect(groupByOwner(rs).personal).toHaveLength(1);
+    expect(toSnapshotInputs(rs)[0].accountId).toBe("acc-7");
+    expect(diffLabel(rs[0]).tone).not.toBe("new");
+  });
+
+  it("duplicate-account blocking uses the overridden owner", () => {
+    const base = review([{ owner: "personal", accountId: "a" }, { owner: "company", accountId: "b" }]);
+    expect(canConfirm(base).ok).toBe(true);
+    const clash = setOwner(base, 1, "personal");
+    expect(canConfirm(clash).ok).toBe(false);
+    expect(canConfirm(clash).reason).toMatch(/Aynı hesap/);
+  });
+
+  it("an excluded row is ignored by the duplicate check", () => {
+    const base = review([{ owner: "personal", accountId: "a" }, { owner: "company", accountId: "b" }]);
+    const clash = setOwner(base, 1, "personal");
+    clash[1] = { ...clash[1], excluded: true };
+    expect(canConfirm(clash).ok).toBe(true);
+    expect(toSnapshotInputs(clash)).toHaveLength(1);
+  });
+});
