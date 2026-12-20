@@ -2,7 +2,7 @@
 # Set EVDS_API_KEY in the site's environment variables.
 [build]
   publish = "public"
-  command = "npm test && npm run build:servet"
+  command = "npm test && npm run build:servet && ! grep -rq __servet_demo__ public/servet"
 
 # Vite 8 (servet/) needs Node ^20.19 || >=22.12; the root package.json asks for >=22.
 # Pinned so a change in Netlify's default Node cannot break the build.
