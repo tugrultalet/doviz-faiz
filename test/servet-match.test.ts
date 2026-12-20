@@ -123,4 +123,19 @@ describe("matchRows", () => {
   it("empty input → []", () => {
     expect(matchRows([], [])).toEqual([]);
   });
+
+  it("keeps a conflict that arrives on an already-matched row through a second pass", () => {
+    const first = matchRows([{ name: "a.pdf", rows: [row({ amount: 1000 }), row({ amount: 1500 })] }], []);
+    expect(first[0].conflict).toBe(true);
+    const second = matchRows([{ name: "a.pdf", rows: first }], []);
+    expect(second[0].conflict).toBe(true);
+    const merged = matchRows([{ name: "a.pdf", rows: first }, { name: "b.png", rows: [row({ amount: 1000 })] }], []);
+    expect(merged[0].conflict).toBe(true);
+  });
+
+  it("does not invent a conflict for clean rows on a second pass", () => {
+    const first = matchRows([{ name: "a.pdf", rows: [row({ amount: 1000 })] }], []);
+    const second = matchRows([{ name: "a.pdf", rows: first }, { name: "b.png", rows: [row({ amount: 1000 })] }], []);
+    expect(second[0].conflict).toBe(false);
+  });
 });
