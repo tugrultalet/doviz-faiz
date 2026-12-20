@@ -41,6 +41,12 @@ describe("supabaseVerifier", () => {
     expect(f.mock.calls[0][1]).toMatchObject({ headers: { Authorization: "Bearer tok", apikey: "anon" } });
     vi.unstubAllGlobals();
   });
+  it("passes an abort signal so a hung Supabase cannot hang requests", async () => {
+    const f = stub(async () => new Response("{}", { status: 401 }));
+    await supabaseVerifier("https://x.supabase.co", "anon")("tok");
+    expect(f.mock.calls[0][1]).toHaveProperty("signal");
+    vi.unstubAllGlobals();
+  });
   it("returns null on 401", async () => {
     stub(async () => new Response("{}", { status: 401 }));
     expect(await supabaseVerifier("https://x.supabase.co", "anon")("tok")).toBeNull();
@@ -57,11 +63,34 @@ describe("supabaseVerifier", () => {
 
 describe("servetFromEnv", () => {
   const all: Record<string, string> = { SUPABASE_URL: "https://x.supabase.co", SUPABASE_ANON_KEY: "a", SERVET_USER_ID: "u1" };
-  it("is undefined unless all three are set", () => {
+  it("is undefined unless all three are set, and names only the missing variables", () => {
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
     for (const k of Object.keys(all)) {
+      err.mockClear();
       const { [k]: _omit, ...rest } = all;
       expect(servetFromEnv((n) => rest[n])).toBeUndefined();
+      const line = String(err.mock.calls[0]?.[0]);
+      expect(line).toContain(k);
+      expect(line).not.toContain("x.supabase.co");
     }
+    err.mockClear();
+    expect(servetFromEnv(() => undefined)).toBeUndefined();
+    expect(err).not.toHaveBeenCalled();
+    err.mockRestore();
+  });
+  it("adds store and anthropicKey only when their variables are set; warns with names only", () => {
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    const bare = servetFromEnv((n) => all[n]);
+    expect(bare?.store).toBeUndefined();
+    expect(bare?.anthropicKey).toBeUndefined();
+    expect(String(err.mock.calls[0]?.[0])).toContain("SUPABASE_SERVICE_ROLE_KEY");
+    expect(String(err.mock.calls[0]?.[0])).toContain("ANTHROPIC_API_KEY");
+    err.mockClear();
+    const full = servetFromEnv((n) => ({ ...all, SUPABASE_SERVICE_ROLE_KEY: "svc", ANTHROPIC_API_KEY: "ant" })[n]);
+    expect(full?.store).toBeDefined();
+    expect(full?.anthropicKey).toBe("ant");
+    expect(err).not.toHaveBeenCalled();
+    err.mockRestore();
   });
   it("returns verifier and user id when set", () => {
     const s = servetFromEnv((n) => all[n]);

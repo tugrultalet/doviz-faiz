@@ -1,4 +1,5 @@
 import type { MiddlewareHandler } from "hono";
+import { supabaseStore } from "./store.js";
 
 export type TokenVerifier = (token: string) => Promise<{ userId: string } | null>;
 
@@ -24,7 +25,10 @@ export function requireUser(verify: TokenVerifier, allowedUserId: string): Middl
 export function supabaseVerifier(url: string, anonKey: string): TokenVerifier {
   return async (token) => {
     try {
-      const res = await fetch(`${url}/auth/v1/user`, { headers: { Authorization: `Bearer ${token}`, apikey: anonKey } });
+      const res = await fetch(`${url}/auth/v1/user`, {
+        headers: { Authorization: `Bearer ${token}`, apikey: anonKey },
+        signal: AbortSignal.timeout(5000),
+      });
       if (res.status !== 200) return null;
       const body = (await res.json()) as { id?: unknown };
       return typeof body.id === "string" && body.id ? { userId: body.id } : null;
@@ -34,11 +38,25 @@ export function supabaseVerifier(url: string, anonKey: string): TokenVerifier {
   };
 }
 
-/** Servet routes exist only when all three variables are set. */
+/** Servet routes exist only when all three base variables are set; data routes also need the service key and Claude key. */
 export function servetFromEnv(get: (name: string) => string | undefined) {
   const url = get("SUPABASE_URL");
   const anonKey = get("SUPABASE_ANON_KEY");
   const allowedUserId = get("SERVET_USER_ID");
-  if (!url || !anonKey || !allowedUserId) return undefined;
-  return { verify: supabaseVerifier(url.replace(/\/+$/, ""), anonKey), allowedUserId };
+  if (!url || !anonKey || !allowedUserId) {
+    const missing = ["SUPABASE_URL", "SUPABASE_ANON_KEY", "SERVET_USER_ID"].filter((n) => !get(n));
+    if (missing.length < 3) console.error(`Servet kapalı: eksik ortam değişkenleri: ${missing.join(", ")}`);
+    return undefined;
+  }
+  const base = url.replace(/\/+$/, "");
+  const serviceKey = get("SUPABASE_SERVICE_ROLE_KEY");
+  const anthropicKey = get("ANTHROPIC_API_KEY");
+  const missing = [serviceKey ? "" : "SUPABASE_SERVICE_ROLE_KEY", anthropicKey ? "" : "ANTHROPIC_API_KEY"].filter(Boolean);
+  if (missing.length) console.error(`Servet veri uçları kapalı: eksik ortam değişkenleri: ${missing.join(", ")}`);
+  return {
+    verify: supabaseVerifier(base, anonKey),
+    allowedUserId,
+    store: serviceKey ? supabaseStore(base, serviceKey) : undefined,
+    anthropicKey: anthropicKey || undefined,
+  };
 }

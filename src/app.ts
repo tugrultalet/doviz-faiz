@@ -4,6 +4,8 @@ import { GREETING, createRealtimeSecret, marketBrief, rateLimiter } from "./advi
 import { FUND_CODE, fetchFundHistory, fetchFundList } from "./funds.js";
 import { fetchGold } from "./gold.js";
 import { requireUser, type TokenVerifier } from "./servet/auth.js";
+import { registerServetRoutes } from "./servet/routes.js";
+import type { ServetStore } from "./servet/store.js";
 import { fetchIndicators } from "./indicators.js";
 import { fetchDepositRates, fetchFx } from "./sources.js";
 import { STAT_CHARTS, fetchStats } from "./stats.js";
@@ -38,7 +40,7 @@ type AppOptions = {
   /** When set, the advisor answers only requests with this value in the x-finans-app header. */
   appToken?: string;
   /** Servet (private finance) API; without it the /api/servet/* routes do not exist. */
-  servet?: { verify: TokenVerifier; allowedUserId: string };
+  servet?: { verify: TokenVerifier; allowedUserId: string; store?: ServetStore; anthropicKey?: string };
 };
 
 export function createApp(
@@ -172,6 +174,8 @@ export function createApp(
   if (servet) {
     app.use("/api/servet/*", requireUser(servet.verify, servet.allowedUserId));
     app.get("/api/servet/ping", (c) => c.json({ ok: true }));
+    // Data routes need both the store and the Claude key.
+    if (servet.store && servet.anthropicKey) registerServetRoutes(app, { store: servet.store, anthropicKey: servet.anthropicKey });
   }
 
   if (!serveFiles) return app;
