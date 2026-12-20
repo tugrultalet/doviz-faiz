@@ -19,6 +19,18 @@ export interface ServetStore {
   overview(userId: string, month: string): Promise<{ balances: OverviewBalance[]; previous: Balance[] }>;
 }
 
+/** An error whose message is meant for the user as is (Turkish); other errors are replaced by a generic one. */
+export class UserFacingError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "UserFacingError";
+  }
+}
+
+const MAX_FILE_BYTES = 10 * 1024 * 1024;
+const TOO_BIG = "Dosya çok büyük (en fazla 10 MB).";
+const REQUEST_TIMEOUT_MS = 10000;
+
 const monthStart = (month: string) => `${month}-01`;
 
 type SnapshotRow = {
@@ -39,7 +51,11 @@ export function supabaseStore(url: string, serviceKey: string): ServetStore {
   });
 
   async function call(what: string, input: string, init: RequestInit = {}): Promise<Response> {
-    const res = await fetch(input, { ...init, headers: headers(init.headers as Record<string, string>) });
+    const res = await fetch(input, {
+      ...init,
+      headers: headers(init.headers as Record<string, string>),
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
     if (!res.ok) {
       // Never echo the request (it carries the key); the status and Supabase's own message are enough.
       let detail = "";
@@ -82,8 +98,11 @@ export function supabaseStore(url: string, serviceKey: string): ServetStore {
 
     async readFile(path) {
       const res = await call("storage read", objectUrl(path));
+      if (Number(res.headers.get("content-length")) > MAX_FILE_BYTES) throw new UserFacingError(TOO_BIG);
       const mime = (res.headers.get("content-type") ?? "application/octet-stream").split(";")[0]!.trim();
-      return { name: path.split("/").pop() ?? path, mime, data: new Uint8Array(await res.arrayBuffer()) };
+      const data = new Uint8Array(await res.arrayBuffer());
+      if (data.byteLength > MAX_FILE_BYTES) throw new UserFacingError(TOO_BIG);
+      return { name: path.split("/").pop() ?? path, mime, data };
     },
 
     async deleteFile(path) {

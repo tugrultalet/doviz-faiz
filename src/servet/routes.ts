@@ -2,11 +2,17 @@ import type { Hono } from "hono";
 import type { Currency } from "./domain.js";
 import { matchRows } from "./match.js";
 import { NotAStatementError, parseStatement } from "./parse.js";
-import type { ServetStore, SnapshotInput } from "./store.js";
+import { UserFacingError, type ServetStore, type SnapshotInput } from "./store.js";
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 const CURRENCIES: Currency[] = ["TRY", "USD", "EUR", "GOLD_GRAM"];
 const MAX_ROWS = 500;
+const DEFAULT_PARSE_TIMEOUT_MS = 20000;
+
+function parseTimeoutMs(): number {
+  const n = Number(process.env.SERVET_PARSE_TIMEOUT_MS);
+  return Number.isFinite(n) && n > 0 ? n : DEFAULT_PARSE_TIMEOUT_MS;
+}
 
 /** Storage path must be <userId>/<file> with no traversal tricks. */
 function validPath(path: unknown, userId: string): path is string {
@@ -14,7 +20,8 @@ function validPath(path: unknown, userId: string): path is string {
   if (!path.startsWith(`${userId}/`) || path.length === userId.length + 1) return false;
   if (path.startsWith("/") || path.includes("\\") || path.includes("//")) return false;
   if (/[\u0000-\u001f\u007f]/.test(path)) return false;
-  return !path.split("/").some((s) => s === ".." || s === ".");
+  // Every segment (the file name included) must be non-blank and not a dot segment.
+  return !path.split("/").some((s) => s.trim() === "" || s === ".." || s === ".");
 }
 
 function parseRows(raw: unknown): SnapshotInput[] | string {
@@ -53,11 +60,11 @@ export function registerServetRoutes(app: Hono, opts: { store: ServetStore; anth
     try {
       const f = await store.readFile(path);
       file = f.name;
-      const rows = await parseStatement(f, anthropicKey);
+      const rows = await parseStatement(f, anthropicKey, { timeoutMs: parseTimeoutMs() });
       const matched = matchRows([{ name: f.name, rows }], await store.listAccounts(userId));
       return c.json({ file, rows: matched });
     } catch (err) {
-      if (err instanceof NotAStatementError) return c.json({ file, error: err.message });
+      if (err instanceof NotAStatementError || err instanceof UserFacingError) return c.json({ file, error: err.message });
       console.error("servet parse failed:", err instanceof Error ? err.message : "bilinmeyen hata");
       return c.json({ file, error: "Dosya okunamadı." });
     } finally {

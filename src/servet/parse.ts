@@ -127,13 +127,17 @@ const TOOL = {
 export async function parseStatement(
   file: { name: string; mime: string; data: Uint8Array },
   apiKey: string,
+  opts: { timeoutMs?: number } = {},
 ): Promise<ParsedRow[]> {
   const isPdf = file.mime === "application/pdf";
   if (!isPdf && !IMAGE_MIMES.includes(file.mime)) throw new NotAStatementError();
   const source = { type: "base64", media_type: file.mime, data: Buffer.from(file.data).toString("base64") };
   const block = isPdf ? { type: "document", source } : { type: "image", source };
 
-  const res = await fetch("https://api.anthropic.com/v1/messages", {
+  let res: Response;
+  try {
+    res = await fetch("https://api.anthropic.com/v1/messages", {
+    signal: AbortSignal.timeout(opts.timeoutMs ?? 20000),
     method: "POST",
     headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" },
     body: JSON.stringify({
@@ -152,7 +156,12 @@ export async function parseStatement(
         },
       ],
     }),
-  });
+    });
+  } catch (err) {
+    // The key is only in headers; never pass the original error text on.
+    if (err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError")) throw new Error("Claude API zaman aşımı");
+    throw new Error("Claude API bağlantı hatası");
+  }
   if (!res.ok) {
     let detail = "";
     try {

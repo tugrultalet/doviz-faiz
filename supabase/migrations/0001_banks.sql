@@ -63,9 +63,13 @@ create policy "balance_snapshots_delete_own" on public.balance_snapshots
 -- Depolama: özel "statements" bucket'ı (yol: <user_id>/<dosya>)
 -- ---------------------------------------------------------------------------
 
-insert into storage.buckets (id, name, public)
-values ('statements', 'statements', false)
-on conflict (id) do nothing;
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('statements', 'statements', false, 10485760,
+  array['application/pdf', 'image/png', 'image/jpeg', 'image/webp', 'image/gif'])
+on conflict (id) do update
+  set file_size_limit = excluded.file_size_limit,
+      allowed_mime_types = excluded.allowed_mime_types,
+      public = false;
 
 create policy "statements_select_own" on storage.objects
   for select using (

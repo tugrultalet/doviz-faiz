@@ -23,6 +23,7 @@ describe("supabaseStore", () => {
       expect(url).toContain("https://x.supabase.co/rest/v1/");
       expect(url).toContain("user_id=eq.u1");
       expect(init.headers).toMatchObject({ apikey: KEY, Authorization: `Bearer ${KEY}` });
+      expect(init.signal).toBeInstanceOf(AbortSignal);
     }
   });
 
@@ -94,6 +95,31 @@ describe("supabaseStore", () => {
     expect(f.mock.calls[1][0]).toBe("https://x.supabase.co/storage/v1/object/statements/u1/may.pdf");
     expect(f.mock.calls[1][1].method).toBe("DELETE");
     expect(f.mock.calls[1][1].headers).toMatchObject({ apikey: KEY, Authorization: `Bearer ${KEY}` });
+  });
+
+  it("storage read and delete carry an abort signal", async () => {
+    const f = stub(() => new Response(new Uint8Array([1]), { headers: { "content-type": "application/pdf" } }));
+    await store().readFile("u1/a.pdf");
+    await store().deleteFile("u1/a.pdf");
+    for (const [, init] of f.mock.calls) expect(init.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it("rejects a file over 10 MB by content-length before buffering", async () => {
+    const res = new Response("x", { headers: { "content-type": "application/pdf", "content-length": String(10 * 1024 * 1024 + 1) } });
+    const buf = vi.spyOn(res, "arrayBuffer");
+    stub(() => res);
+    await expect(store().readFile("u1/a.pdf")).rejects.toThrow("Dosya çok büyük (en fazla 10 MB).");
+    expect(buf).not.toHaveBeenCalled();
+  });
+
+  it("rejects a file over 10 MB by actual length", async () => {
+    stub(() => new Response(new Uint8Array(10 * 1024 * 1024 + 1), { headers: { "content-type": "application/pdf" } }));
+    await expect(store().readFile("u1/a.pdf")).rejects.toThrow("Dosya çok büyük (en fazla 10 MB).");
+  });
+
+  it("accepts exactly 10 MB", async () => {
+    stub(() => new Response(new Uint8Array(10 * 1024 * 1024), { headers: { "content-type": "application/pdf" } }));
+    expect((await store().readFile("u1/a.pdf")).data.byteLength).toBe(10 * 1024 * 1024);
   });
 
   it("non-2xx throws an Error without the service key", async () => {

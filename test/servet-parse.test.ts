@@ -120,6 +120,20 @@ describe("parseStatement", () => {
     stub([row({ currency: "JPY" })]);
     await expect(parseStatement(file, KEY)).rejects.toBeInstanceOf(NotAStatementError);
   });
+  it("aborts a slow Claude call via timeout as a normal Error", async () => {
+    vi.stubGlobal("fetch", vi.fn((_u: string, init: RequestInit) =>
+      new Promise((_res, rej) => init.signal!.addEventListener("abort", () => rej(init.signal!.reason))),
+    ));
+    const e = await parseStatement(file, KEY, { timeoutMs: 20 }).catch((x) => x);
+    expect(e).toBeInstanceOf(Error);
+    expect(e.message).toBe("Claude API zaman aşımı");
+    expect(e.message).not.toContain(KEY);
+  });
+  it("sends an abort signal by default", async () => {
+    const f = stub([row()]);
+    await parseStatement(file, KEY);
+    expect((f.mock.calls[0] as any)[1].signal).toBeInstanceOf(AbortSignal);
+  });
   it("non-2xx → Error without key", async () => {
     stub(null, 401, { error: { message: "invalid x-api-key" } });
     const e = await parseStatement(file, KEY).catch((x) => x);

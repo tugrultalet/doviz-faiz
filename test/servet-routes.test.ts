@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../src/app.js";
 import { accountKey } from "../src/servet/domain.js";
-import type { ServetStore, SnapshotInput } from "../src/servet/store.js";
+import { UserFacingError, type ServetStore, type SnapshotInput } from "../src/servet/store.js";
 import type { TokenVerifier } from "../src/servet/auth.js";
 
 const verify: TokenVerifier = async (t) => (t === "good" ? { userId: "u1" } : t === "other" ? { userId: "u2" } : null);
@@ -65,7 +65,7 @@ describe("POST /api/servet/parse", () => {
     expect(store.deleteFile).toHaveBeenCalledWith("u1/photo.png");
   });
 
-  it.each(["../x", "u2/a.pdf", "/u1/a.pdf", "u1//x", "u1/../u2/a.pdf", "u1\\a.pdf", "u1/a\u0000.pdf", `u1/${"a".repeat(300)}`, "u1"])(
+  it.each(["../x", "u2/a.pdf", "/u1/a.pdf", "u1//x", "u1/../u2/a.pdf", "u1\\a.pdf", "u1/a\u0000.pdf", "u1/", "u1/a/", "u1/ ", "u1/ /a.pdf", "u1/a/\t/b", `u1/${"a".repeat(300)}`, "u1"])(
     "rejects path %j with 400 and touches nothing",
     async (path) => {
       const { store } = fakeStore();
@@ -88,6 +88,25 @@ describe("POST /api/servet/parse", () => {
     expect(await res.json()).toEqual({ file: "a.pdf", error: "Dosya okunamadı." });
     expect(store.deleteFile).toHaveBeenCalledWith("u1/a.pdf");
     expect(JSON.stringify((console.error as any).mock.calls)).not.toContain('"k"');
+  });
+
+  it("a slow Claude call times out into {error} and the file is still deleted", async () => {
+    vi.stubGlobal("fetch", vi.fn((_u: string, init: RequestInit) =>
+      new Promise((_res, rej) => init.signal!.addEventListener("abort", () => rej(init.signal!.reason))),
+    ));
+    vi.stubEnv("SERVET_PARSE_TIMEOUT_MS", "20");
+    const { store } = fakeStore();
+    const res = await post(build(store), "/api/servet/parse", { path: "u1/slow.pdf" });
+    expect(await res.json()).toEqual({ file: "slow.pdf", error: "Dosya okunamadı." });
+    expect(store.deleteFile).toHaveBeenCalledWith("u1/slow.pdf");
+    vi.unstubAllEnvs();
+  });
+
+  it("passes the too-large message through and still deletes", async () => {
+    const { store } = fakeStore({ readFile: vi.fn(async () => { throw new UserFacingError("Dosya çok büyük (en fazla 10 MB)."); }) });
+    const res = await post(build(store), "/api/servet/parse", { path: "u1/big.pdf" });
+    expect(await res.json()).toEqual({ file: "big.pdf", error: "Dosya çok büyük (en fazla 10 MB)." });
+    expect(store.deleteFile).toHaveBeenCalledWith("u1/big.pdf");
   });
 
   it("deleteFile throwing does not change the response", async () => {
