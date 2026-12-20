@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { Login } from "@/components/Login";
 import { Panel } from "@/components/Panel";
@@ -6,7 +6,9 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/lib/supabase";
 import { UploadCard } from "@/features/banks/UploadCard";
 import { realDeps } from "@/features/banks/realDeps";
-import { demoDeps } from "@/features/banks/demoDeps";
+import { demoDeps, demoSave } from "@/features/banks/demoDeps";
+import { ReviewTable } from "@/features/banks/ReviewTable";
+import { realSave } from "@/features/banks/realSave";
 import { useUploads } from "@/features/banks/useUploads";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -20,6 +22,11 @@ const TABS = [
 // Dev-only: ?demo=1 skips login and uses fake deps. `import.meta.env.DEV` is a build-time false, so this is dead code in production.
 const DEMO = import.meta.env.DEV && new URLSearchParams(location.search).get("demo") === "1";
 
+const currentMonth = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+};
+
 export default function App() {
   // undefined: still checking; null: logged out.
   const [session, setSession] = useState<Session | null | undefined>(supabase ? undefined : null);
@@ -32,6 +39,17 @@ export default function App() {
   }, []);
 
   const uploads = useUploads(DEMO ? demoDeps : realDeps);
+  const hasFiles = uploads.files.length > 0;
+  useEffect(() => {
+    if (hasFiles) setSavedNote(null);
+  }, [hasFiles]);
+  const [savedNote, setSavedNote] = useState<string | null>(null);
+  const savedMonth = useRef("");
+  const [month] = useState(currentMonth);
+  const save: typeof realSave = (payload) => {
+    savedMonth.current = payload.month;
+    return DEMO ? demoSave(payload) : realSave(payload);
+  };
 
   if (!supabase && !DEMO) {
     return (
@@ -71,7 +89,26 @@ export default function App() {
           ))}
         </TabsList>
         <TabsContent value="bankalar" className="mt-2">
+          {savedNote && (
+            <p role="status" className="mb-2 rounded-md border border-primary/40 bg-primary/10 px-3 py-2 text-xs text-good">
+              {savedNote}
+            </p>
+          )}
           <UploadCard uploads={uploads} />
+          {uploads.results.length > 0 && (
+            <div className="mt-3">
+              <ReviewTable
+                rows={uploads.results}
+                month={month}
+                save={save}
+                onSaved={(n) => {
+                  setSavedNote(`${n} hesap kaydedildi. (${savedMonth.current})`);
+                  uploads.reset();
+                }}
+                onCancel={uploads.reset}
+              />
+            </div>
+          )}
         </TabsContent>
       </Tabs>
     </div>

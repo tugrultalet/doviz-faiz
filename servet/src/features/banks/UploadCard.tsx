@@ -45,7 +45,7 @@ function Chip({ file }: { file: UploadFile }) {
 }
 
 export function UploadCard({ uploads }: { uploads: ReturnType<typeof useUploads> }) {
-  const { files, add, start, reset, running, canStart, results } = uploads;
+  const { files, add, start, reset, running, canStart } = uploads;
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
 
@@ -104,9 +104,6 @@ export function UploadCard({ uploads }: { uploads: ReturnType<typeof useUploads>
           <Button variant="ghost" size="sm" disabled={running} onClick={reset}>
             Temizle
           </Button>
-        )}
-        {results.length > 0 && (
-          <span className="ml-auto text-xs text-muted-foreground">{results.length} satır okundu</span>
         )}
       </div>
     </Panel>
