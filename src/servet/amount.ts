@@ -1,4 +1,4 @@
-/** Turkish ("24.108.437,50") and English ("24,108,437.50") number text → number, or null. */
+/** Turkish ("1.234.567,50") and English ("1,234,567.50") number text → number, or null. */
 export function parseAmount(s: string): number | null {
   let t = s.trim();
   if (!t) return null;

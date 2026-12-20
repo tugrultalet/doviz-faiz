@@ -6,13 +6,13 @@ import type { DashboardDeps } from "./dashboardModel";
 export const DEMO_MARKER = "__servet_demo__";
 
 const row = (o: Partial<MatchedRow>): MatchedRow => ({
-  bank: "QNB",
+  bank: "Örnek Banka A",
   owner: "personal",
   kind: "Vadesiz",
   currency: "TRY",
-  amount: 24108437.5,
+  amount: 1234567.5,
   confidence: 0.95,
-  key: "qnb|personal|vadesiz|TRY",
+  key: "orneka|personal|vadesiz|TRY",
   accountId: null,
   prevAmount: null,
   conflict: false,
@@ -34,13 +34,13 @@ export const demoDeps: UploadDeps<File> = {
       return {
         file: path,
         rows: [
-          row({ amount: 24108000, confidence: 0.6, accountId: "demo-1", prevAmount: 23500000, conflict: true, sourceFiles: ["qnb.pdf", "ekran.png"] }),
-          row({ bank: "Garanti", kind: "Kredi kartı", amount: -8420.75, key: "garanti|personal|kredikarti|TRY", accountId: "demo-2", prevAmount: -9100 }),
-          row({ bank: "Papara", owner: null, kind: "Cüzdan", amount: 5400, confidence: 0.7, key: "papara|unknown|cuzdan|TRY", accountId: null }),
+          row({ amount: 1230000, confidence: 0.6, accountId: "demo-1", prevAmount: 1180000, conflict: true, sourceFiles: ["banka-a.pdf", "ekran.png"] }),
+          row({ bank: "Örnek Banka C", kind: "Kredi kartı", amount: -8420.75, key: "ornekc|personal|kredikarti|TRY", accountId: "demo-2", prevAmount: -9100 }),
+          row({ bank: "Örnek Cüzdan", owner: null, kind: "Cüzdan", amount: 5400, confidence: 0.7, key: "ornekcuzdan|unknown|cuzdan|TRY", accountId: null }),
         ],
       };
     }
-    return { file: path, rows: [row({}), row({ bank: "Akbank", owner: "company", currency: "USD", amount: 15250, key: "akbank|company|vadesiz|USD", accountId: "demo-3", prevAmount: 15250 })] };
+    return { file: path, rows: [row({}), row({ bank: "Örnek Banka B", owner: "company", currency: "USD", amount: 15250, key: "ornekb|company|vadesiz|USD", accountId: "demo-3", prevAmount: 15250 })] };
   },
   async remove() {},
 };
@@ -61,24 +61,24 @@ export const demoDashboardDeps: DashboardDeps = {
     if (month === "1999-01") throw new Error("Bakiyeler alınamadı, tekrar dene.");
     if (month === "2000-01") return { balances: [], previous: [] };
     const cur = [
-      bal("QNB", "personal", "Vadesiz", "TRY", 1_240_000, 1),
-      bal("QNB", "personal", "Vadeli", "USD", 125_000, 2),
-      bal("Garanti", "personal", "Vadesiz", "EUR", 8_400, 3),
-      bal("Yapı Kredi", "personal", "Kredi kartı", "TRY", -186_420.75, 4),
-      bal("Akbank", "personal", "Altın hesabı", "GOLD_GRAM", 24.5, 5),
-      bal("Akbank", "company", "Vadesiz", "USD", 42_000, 6),
-      bal("İş Bankası", "company", "Vadesiz", "TRY", 1_960_000, 7),
-      bal("İş Bankası", "company", "Vadeli", "EUR", 15_000, 8),
+      bal("Örnek Banka A", "personal", "Vadesiz", "TRY", 1_240_000, 1),
+      bal("Örnek Banka A", "personal", "Vadeli", "USD", 125_000, 2),
+      bal("Örnek Banka C", "personal", "Vadesiz", "EUR", 8_400, 3),
+      bal("Örnek Banka C", "personal", "Kredi kartı", "TRY", -186_420.75, 4),
+      bal("Örnek Banka B", "personal", "Altın hesabı", "GOLD_GRAM", 24.5, 5),
+      bal("Örnek Banka B", "company", "Vadesiz", "USD", 42_000, 6),
+      bal("Örnek Banka D", "company", "Vadesiz", "TRY", 1_960_000, 7),
+      bal("Örnek Banka D", "company", "Vadeli", "EUR", 15_000, 8),
     ];
     const previous = [
-      { bank: "QNB", owner: "personal" as const, kind: "Vadesiz", currency: "TRY" as const, amount: 1_100_000 },
-      { bank: "QNB", owner: "personal" as const, kind: "Vadeli", currency: "USD" as const, amount: 118_000 },
-      { bank: "Garanti", owner: "personal" as const, kind: "Vadesiz", currency: "EUR" as const, amount: 8_000 },
-      { bank: "Yapı Kredi", owner: "personal" as const, kind: "Kredi kartı", currency: "TRY" as const, amount: -52_000 },
-      { bank: "Akbank", owner: "personal" as const, kind: "Altın hesabı", currency: "GOLD_GRAM" as const, amount: 20 },
-      { bank: "İş Bankası", owner: "company" as const, kind: "Vadesiz", currency: "TRY" as const, amount: 1_700_000 },
-      { bank: "İş Bankası", owner: "company" as const, kind: "Vadeli", currency: "EUR" as const, amount: 15_000 },
-      { bank: "Akbank", owner: "company" as const, kind: "Vadesiz", currency: "USD" as const, amount: 40_000 },
+      { bank: "Örnek Banka A", owner: "personal" as const, kind: "Vadesiz", currency: "TRY" as const, amount: 1_100_000 },
+      { bank: "Örnek Banka A", owner: "personal" as const, kind: "Vadeli", currency: "USD" as const, amount: 118_000 },
+      { bank: "Örnek Banka C", owner: "personal" as const, kind: "Vadesiz", currency: "EUR" as const, amount: 8_000 },
+      { bank: "Örnek Banka C", owner: "personal" as const, kind: "Kredi kartı", currency: "TRY" as const, amount: -52_000 },
+      { bank: "Örnek Banka B", owner: "personal" as const, kind: "Altın hesabı", currency: "GOLD_GRAM" as const, amount: 20 },
+      { bank: "Örnek Banka D", owner: "company" as const, kind: "Vadesiz", currency: "TRY" as const, amount: 1_700_000 },
+      { bank: "Örnek Banka D", owner: "company" as const, kind: "Vadeli", currency: "EUR" as const, amount: 15_000 },
+      { bank: "Örnek Banka B", owner: "company" as const, kind: "Vadesiz", currency: "USD" as const, amount: 40_000 },
     ];
     return { balances: cur, previous };
   },

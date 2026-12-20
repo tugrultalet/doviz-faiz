@@ -34,7 +34,7 @@ const review = (rows: Partial<MatchedRow>[]): ReviewRow[] =>
 
 describe("parseAmount export", () => {
   it("is still exported from parse.js", () => {
-    expect(parseAmount("24.108.437,50")).toBe(24108437.5);
+    expect(parseAmount("1.234.567,50")).toBe(1234567.5);
   });
 });
 
@@ -56,8 +56,8 @@ describe("groupByOwner", () => {
 
 describe("parseEditedAmount", () => {
   it("parses tr/en/paren and rejects junk", () => {
-    expect(parseEditedAmount("24.108.437,50")).toBe(24108437.5);
-    expect(parseEditedAmount("24,108,437.50")).toBe(24108437.5);
+    expect(parseEditedAmount("1.234.567,50")).toBe(1234567.5);
+    expect(parseEditedAmount("1,234,567.50")).toBe(1234567.5);
     expect(parseEditedAmount("(1.234,56)")).toBe(-1234.56);
     expect(parseEditedAmount("abc")).toBeNull();
     expect(parseEditedAmount("")).toBeNull();
@@ -146,7 +146,7 @@ describe("toSnapshotInputs", () => {
 
 describe("formatAmount", () => {
   it("formats per currency", () => {
-    expect(formatAmount(24108437, "TRY")).toBe("₺24.108.437");
+    expect(formatAmount(1234567, "TRY")).toBe("₺1.234.567");
     expect(formatAmount(15250.5, "USD")).toBe("$15.250,5");
     expect(formatAmount(118566.25, "EUR")).toBe("€118.566,25");
     expect(formatAmount(12.5, "GOLD_GRAM")).toBe("12,5 g");
@@ -201,7 +201,7 @@ describe("fix round 1", () => {
     expect(o.confidence).toBe(0.6);
   });
   it("initial text round-trips through parseEditedAmount", () => {
-    for (const v of [1234.5, 24108437.5, 0.5, -720000, 12345, -8420.75]) {
+    for (const v of [1234.5, 1234567.5, 0.5, -720000, 12345, -8420.75]) {
       expect(parseEditedAmount(review([{ amount: v }])[0].amountText)).toBe(v);
     }
   });

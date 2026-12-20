@@ -30,8 +30,8 @@ describe("validateRows", () => {
     expect(r.map((x) => x.owner)).toEqual([null, null, "personal"]);
   });
   it("parses Turkish and English amounts", () => {
-    const r = validateRows([row({ amount: "24.108.437,50" }), row({ amount: "24,108,437.50" }), row({ amount: "(720.000,00)" })]);
-    expect(r.map((x) => x.amount)).toEqual([24108437.5, 24108437.5, -720000]);
+    const r = validateRows([row({ amount: "1.234.567,50" }), row({ amount: "1,234,567.50" }), row({ amount: "(720.000,00)" })]);
+    expect(r.map((x) => x.amount)).toEqual([1234567.5, 1234567.5, -720000]);
   });
   it("handles other string forms", () => {
     const a = (s: string) => validateRows([row({ amount: s })])[0]?.amount;
