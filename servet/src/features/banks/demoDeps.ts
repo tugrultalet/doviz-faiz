@@ -1,6 +1,7 @@
 // Dev-only fake deps (used with ?demo=1). Referenced only behind import.meta.env.DEV so production drops it.
 import type { MatchedRow } from "@server/match";
 import type { ParseResponse, UploadDeps } from "./runUploads";
+import type { DashboardDeps } from "./dashboardModel";
 
 export const DEMO_MARKER = "__servet_demo__";
 
@@ -48,3 +49,44 @@ export async function demoSave(payload: { rows: unknown[] }): Promise<{ saved: n
   await wait(600);
   return { saved: payload.rows.length };
 }
+
+const bal = (bank: string, owner: "personal" | "company", kind: string, currency: "TRY" | "USD" | "EUR" | "GOLD_GRAM", amount: number, i: number) => ({
+  bank, owner, kind, currency, amount, accountId: `demo-acc-${i}`, confidence: 0.9,
+});
+
+/** Fake overview. Month 2000-01 is empty and 1999-01 fails, so the empty and error states can be shown. */
+export const demoDashboardDeps: DashboardDeps = {
+  async overview(month) {
+    await wait(500);
+    if (month === "1999-01") throw new Error("Bakiyeler alınamadı, tekrar dene.");
+    if (month === "2000-01") return { balances: [], previous: [] };
+    const cur = [
+      bal("QNB", "personal", "Vadesiz", "TRY", 1_240_000, 1),
+      bal("QNB", "personal", "Vadeli", "USD", 125_000, 2),
+      bal("Garanti", "personal", "Vadesiz", "EUR", 8_400, 3),
+      bal("Yapı Kredi", "personal", "Kredi kartı", "TRY", -186_420.75, 4),
+      bal("Akbank", "personal", "Altın hesabı", "GOLD_GRAM", 24.5, 5),
+      bal("Akbank", "company", "Vadesiz", "USD", 42_000, 6),
+      bal("İş Bankası", "company", "Vadesiz", "TRY", 1_960_000, 7),
+      bal("İş Bankası", "company", "Vadeli", "EUR", 15_000, 8),
+    ];
+    const previous = [
+      { bank: "QNB", owner: "personal" as const, kind: "Vadesiz", currency: "TRY" as const, amount: 1_100_000 },
+      { bank: "QNB", owner: "personal" as const, kind: "Vadeli", currency: "USD" as const, amount: 118_000 },
+      { bank: "Garanti", owner: "personal" as const, kind: "Vadesiz", currency: "EUR" as const, amount: 8_000 },
+      { bank: "Yapı Kredi", owner: "personal" as const, kind: "Kredi kartı", currency: "TRY" as const, amount: -52_000 },
+      { bank: "Akbank", owner: "personal" as const, kind: "Altın hesabı", currency: "GOLD_GRAM" as const, amount: 20 },
+      { bank: "İş Bankası", owner: "company" as const, kind: "Vadesiz", currency: "TRY" as const, amount: 1_700_000 },
+      { bank: "İş Bankası", owner: "company" as const, kind: "Vadeli", currency: "EUR" as const, amount: 15_000 },
+      { bank: "Akbank", owner: "company" as const, kind: "Vadesiz", currency: "USD" as const, amount: 40_000 },
+    ];
+    return { balances: cur, previous };
+  },
+  async rates() {
+    await wait(300);
+    return {
+      fx: { usd: [{ date: "2025-12-18", value: 42.9 }, { date: "2025-12-19", value: 43.12 }], eur: [{ date: "2025-12-19", value: 50.45 }] },
+      gold: { points: [{ date: "2025-11", tlGram: 5480 }, { date: "2025-12", tlGram: 5650 }] },
+    };
+  },
+};

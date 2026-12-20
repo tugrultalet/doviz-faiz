@@ -75,3 +75,11 @@
     -webkit-font-smoothing: antialiased;
   }
 }
+
+/* Dashboard para birimi renkleri (koyu zeminde ayırt edilir). */
+:root {
+  --cur-try: #58a6ff;
+  --cur-usd: #3fb950;
+  --cur-eur: #bc8cff;
+  --cur-gold: #e3b341;
+}

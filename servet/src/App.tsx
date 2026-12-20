@@ -6,7 +6,9 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/lib/supabase";
 import { UploadCard } from "@/features/banks/UploadCard";
 import { realDeps } from "@/features/banks/realDeps";
-import { demoDeps, demoSave } from "@/features/banks/demoDeps";
+import { demoDashboardDeps, demoDeps, demoSave } from "@/features/banks/demoDeps";
+import { BanksDashboard } from "@/features/banks/BanksDashboard";
+import { realDashboardDeps } from "@/features/banks/realDashboard";
 import { ReviewTable } from "@/features/banks/ReviewTable";
 import { realSave } from "@/features/banks/realSave";
 import { useUploads } from "@/features/banks/useUploads";
@@ -46,6 +48,8 @@ export default function App() {
   const [savedNote, setSavedNote] = useState<string | null>(null);
   const savedMonth = useRef("");
   const [month] = useState(currentMonth);
+  const [dashMonth, setDashMonth] = useState(currentMonth);
+  const [dashRefresh, setDashRefresh] = useState(0);
   const save: typeof realSave = (payload) => {
     savedMonth.current = payload.month;
     return DEMO ? demoSave(payload) : realSave(payload);
@@ -94,6 +98,12 @@ export default function App() {
               {savedNote}
             </p>
           )}
+          <BanksDashboard
+            deps={DEMO ? demoDashboardDeps : realDashboardDeps}
+            month={dashMonth}
+            onMonthChange={setDashMonth}
+            refreshKey={dashRefresh}
+          />
           <UploadCard uploads={uploads} />
           {uploads.results.length > 0 && (
             <div className="mt-3">
@@ -103,6 +113,8 @@ export default function App() {
                 save={save}
                 onSaved={(n) => {
                   setSavedNote(`${n} hesap kaydedildi. (${savedMonth.current})`);
+                  setDashMonth(savedMonth.current);
+                  setDashRefresh((n) => n + 1);
                   uploads.reset();
                 }}
                 onCancel={uploads.reset}
