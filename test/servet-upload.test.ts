@@ -166,4 +166,45 @@ describe("runUploads", () => {
     const r = await runUploads([file("a.pdf")], d);
     expect(r.merged[0].amount).toBe(-2500.5);
   });
+
+  it("a 200 response with neither rows nor error fails only that file, and remove still runs", async () => {
+    for (const bad of [{ file: "a" }, { file: "a", rows: "x" }]) {
+      const d = deps({
+        parse: vi.fn(async (p: string) => (p.endsWith("a.pdf") ? (bad as unknown as ParseResponse) : { file: p, rows: [mrow()] })),
+      });
+      const r = await runUploads([file("a.pdf"), file("b.pdf")], d);
+      expect(r.perFile[0].error).toBe("Beklenmeyen sunucu yanıtı.");
+      expect(r.perFile[1].error).toBeUndefined();
+      expect(r.merged).toHaveLength(1);
+      expect(d.remove).toHaveBeenCalledWith("u1/a.pdf");
+    }
+  });
+
+  it("a throwing onStatus never rejects the run", async () => {
+    const d = deps();
+    const r = await runUploads([file("a.pdf"), file("x.txt", "text/plain")], d, {
+      onStatus: () => {
+        throw new Error("ui broke");
+      },
+    });
+    expect(r.perFile[0].error).toBeUndefined();
+    expect(r.perFile[1].error).toBe("Desteklenmeyen dosya türü.");
+    expect(r.merged).toHaveLength(1);
+    expect(d.remove).toHaveBeenCalledWith("u1/a.pdf");
+  });
+
+  it("calls remove after parse", async () => {
+    const order: string[] = [];
+    const d = deps({
+      parse: vi.fn(async (p: string) => {
+        order.push("parse");
+        return { file: p, rows: [mrow()] };
+      }),
+      remove: vi.fn(async () => {
+        order.push("remove");
+      }),
+    });
+    await runUploads([file("a.pdf")], d);
+    expect(order).toEqual(["parse", "remove"]);
+  });
 });

@@ -46,7 +46,13 @@ export async function runUploads<F extends FileLike>(
   opts: RunOptions = {},
 ): Promise<{ perFile: PerFile[]; merged: MatchedRow[] }> {
   const limit = Math.max(1, opts.concurrency ?? 3);
-  const report = opts.onStatus ?? (() => {});
+  const report: NonNullable<RunOptions["onStatus"]> = (i, status, error) => {
+    try {
+      opts.onStatus?.(i, status, error);
+    } catch (e) {
+      console.error("onStatus failed", e); // a broken UI callback must never lose results
+    }
+  };
   const perFile: PerFile[] = files.map((f) => ({ name: f.name, rows: [] }));
 
   const fail = (i: number, error: string) => {
@@ -69,8 +75,10 @@ export async function runUploads<F extends FileLike>(
     try {
       report(i, "reading");
       const res = await deps.parse(path);
-      if ("error" in res) return fail(i, res.error);
-      perFile[i].rows = res.rows;
+      const r = res as { rows?: unknown; error?: unknown } | null;
+      if (r && typeof r.error === "string") return fail(i, r.error);
+      if (!r || !Array.isArray(r.rows)) return fail(i, "Beklenmeyen sunucu yanıtı.");
+      perFile[i].rows = r.rows as MatchedRow[];
       report(i, "done");
     } catch (e) {
       fail(i, message(e, "Dosya okunamadı."));

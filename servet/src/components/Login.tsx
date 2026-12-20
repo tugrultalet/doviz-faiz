@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Panel } from "@/components/Panel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { loginErrorMessage } from "@/lib/authErrors";
 import { supabase } from "@/lib/supabase";
 
 export function Login() {
@@ -17,9 +18,9 @@ export function Login() {
     setError("");
     try {
       const { error: err } = await supabase.auth.signInWithPassword({ email, password });
-      if (err) setError("Giriş başarısız. E-posta veya şifre hatalı.");
-    } catch {
-      setError("Bağlantı hatası, tekrar dene.");
+      if (err) setError(loginErrorMessage(err));
+    } catch (e) {
+      setError(loginErrorMessage(e));
     } finally {
       setBusy(false);
     }
