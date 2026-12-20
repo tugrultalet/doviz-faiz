@@ -17,6 +17,14 @@ export class NotAStatementError extends Error {
   }
 }
 
+/** Claude hit the output limit: the row list may be cut off, so none of it is trusted. User-facing (routes return the message). */
+export class TruncatedOutputError extends NotAStatementError {
+  constructor() {
+    super("Dosya çok uzun, okuma yarım kaldı. Daha az sayfayla tekrar dene.");
+    this.name = "TruncatedOutputError";
+  }
+}
+
 const CURRENCIES: Currency[] = ["TRY", "USD", "EUR", "GOLD_GRAM"];
 const IMAGE_MIMES = ["image/png", "image/jpeg", "image/webp", "image/gif"];
 const MODEL = "claude-sonnet-5-5";
@@ -127,7 +135,8 @@ export async function parseStatement(
     }
     throw new Error(`Claude API ${res.status}${detail}`);
   }
-  const j = (await res.json()) as { content?: { type: string; input?: { rows?: unknown } }[] };
+  const j = (await res.json()) as { stop_reason?: string; content?: { type: string; input?: { rows?: unknown } }[] };
+  if (j.stop_reason === "max_tokens") throw new TruncatedOutputError();
   const tu = j.content?.find((c) => c.type === "tool_use");
   const rows = validateRows(tu?.input?.rows);
   if (!rows.length) throw new NotAStatementError();

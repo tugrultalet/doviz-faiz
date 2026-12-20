@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { NotAStatementError, parseStatement, validateRows } from "../src/servet/parse.js";
+import { NotAStatementError, parseStatement, TruncatedOutputError, validateRows } from "../src/servet/parse.js";
 
 const KEY = "sk-ant-secret-123";
 const png = new Uint8Array([137, 80, 78, 71]);
@@ -119,6 +119,13 @@ describe("parseStatement", () => {
     await expect(parseStatement(file, KEY)).rejects.toBeInstanceOf(NotAStatementError);
     stub([row({ currency: "JPY" })]);
     await expect(parseStatement(file, KEY)).rejects.toBeInstanceOf(NotAStatementError);
+  });
+  it("stop_reason max_tokens → user-facing error, never partial rows", async () => {
+    stub(null, 200, { stop_reason: "max_tokens", content: [{ type: "tool_use", name: "report_balances", input: { rows: [row()] } }] });
+    const e = await parseStatement(file, KEY).catch((x) => x);
+    expect(e).toBeInstanceOf(TruncatedOutputError);
+    expect(e).toBeInstanceOf(NotAStatementError);
+    expect(e.message).toBe("Dosya çok uzun, okuma yarım kaldı. Daha az sayfayla tekrar dene.");
   });
   it("aborts a slow Claude call via timeout as a normal Error", async () => {
     vi.stubGlobal("fetch", vi.fn((_u: string, init: RequestInit) =>
