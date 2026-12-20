@@ -23,6 +23,26 @@ Ana ekran widget'ı Expo Go'da görünmez; onun için TestFlight sürümü gerek
 
 ## TestFlight
 
+**Otomatik:** `claude/sharp-bohr-5bh0us` dalına yapılan her gönderimde EAS Workflows çalışır
+(`.eas/workflows/testflight.yml`):
+
+- Her gönderimde: `production` kanalına uzaktan güncelleme (EAS Update) yayınlanır. Telefon bir sonraki
+  açılışta indirir ve hemen yeniden başlar (`src/features/updates.ts`). Apple'a gitmez. Güncelleme sadece
+  aynı native parmak izine (fingerprint) sahip build'lere gider.
+- Native taraf değiştiyse (yeni native paket, izin, ikon, widget ayarı; fingerprint değişir): iOS build
+  alınır ve TestFlight'a gönderilir.
+
+İlerleme: expo.dev → finans → Workflows. Repo, expo.dev'de `mobile` temel klasörüyle bağlıdır.
+
+**Mac'te build** (aylık ücretsiz EAS build hakkı bitince): Xcode, CocoaPods ve fastlane kurulu olmalı.
+
+```bash
+npx eas-cli@latest build -p ios --profile production --local --output finans.ipa
+npx eas-cli@latest submit -p ios --path finans.ipa
+```
+
+**Elle** (gerekirse):
+
 ```bash
 npx eas-cli@latest login            # Expo hesabı (tgrltl)
 npx eas-cli@latest init             # ilk sefer: EAS proje kimliğini app.json'a yazar
@@ -45,6 +65,28 @@ Dolar ve euro kuru, son 30 günlük değişim, gram altın (Altın sekmesi bir k
   (`src/widgets/sync.ts`), uygulama normal çalışır.
 - Widget ile uygulama `group.com.tugrultalet.finans` App Group'unu paylaşır. EAS bu yeteneği
   Apple hesabında kendisi açar.
+
+## Sesli yatırım danışmanı
+
+Her sekmenin sağ üstündeki **AI** düğmesi canlı bir sesli görüşme açar (OpenAI Realtime, WebRTC).
+Danışman "Yatırım danışmanınızla görüşüyorsunuz, buyrun." diyerek başlar. Kullanıcı istediği zaman söze girebilir.
+
+- Sunucu (`POST /api/advisor/session`, `src/advisor.ts`) OpenAI'dan 2 dakikalık bir anahtar alır. Danışmana
+  günün verilerini talimat olarak verir: kurlar, TCMB mevduat faizleri, enflasyon, TEFAS para piyasası fonları.
+  OpenAI anahtarı sunucuda kalır.
+- Danışman tutarı uygulamanın hesaplayıcısıyla hesaplar (`hesapla` aracı) ve fonları uygulamanın fon
+  listesinde arar (`fon_ara`). Bu araçlar telefonda çalışır: `src/features/advisor/tools.ts`.
+- Bir görüşme en fazla 15 dakika sürer. Sunucu IP başına saatte 10 görüşmeye izin verir.
+- Expo Go'da çalışmaz (WebRTC native kod ister). TestFlight build'inde çalışır.
+
+Sunucu ortam değişkenleri (Netlify → Project configuration → Environment variables, kapsam: Functions):
+
+| Değişken | Açıklama |
+|---|---|
+| `OPENAI_API_KEY` | Zorunlu. Yoksa danışman "şu an kapalı" der. |
+| `OPENAI_REALTIME_MODEL` | İsteğe bağlı, varsayılan `gpt-realtime-2.1`. |
+| `OPENAI_REALTIME_VOICE` | İsteğe bağlı, varsayılan `marin`. |
+| `FINANS_APP_TOKEN` | İsteğe bağlı. Verilirse sadece bu değeri gönderen uygulama görüşme açabilir. Aynı değer EAS'ta `EXPO_PUBLIC_APP_TOKEN` olarak tanımlanmalı. |
 
 ## API adresi
 

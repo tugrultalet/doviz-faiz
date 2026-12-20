@@ -1,0 +1,85 @@
+@import "tailwindcss";
+
+/* "Koyu yoğun": yalnızca koyu mod, düz paneller, cam/bulanıklık yok. */
+:root {
+  --bg: #0b0e14;
+  --panel: #11151d;
+  --border: #1f2633;
+  --text: #e6edf3;
+  --muted: #7d8896;
+  --accent: #3fb950;
+  --good: #56d364;
+  --bad: #ff7b72;
+  --radius: 0.5rem;
+
+  /* shadcn tokenları */
+  --background: var(--bg);
+  --foreground: var(--text);
+  --card: var(--panel);
+  --card-foreground: var(--text);
+  --popover: var(--panel);
+  --popover-foreground: var(--text);
+  --primary: var(--accent);
+  --primary-foreground: #04210d;
+  --secondary: #1a202c;
+  --secondary-foreground: var(--text);
+  --muted-foreground: var(--muted);
+  --accent-foreground: var(--text);
+  --destructive: var(--bad);
+  --input: var(--border);
+  --ring: var(--accent);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  /* shadcn "muted" yüzey = ikincil yüzey; soluk yazı --muted-foreground */
+  --color-muted: var(--secondary);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--secondary);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-good: var(--good);
+  --color-bad: var(--bad);
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: var(--radius);
+  --font-sans: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  html {
+    color-scheme: dark;
+  }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13px;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+/* Dashboard para birimi renkleri (koyu zeminde ayırt edilir). */
+:root {
+  --cur-try: #58a6ff;
+  --cur-usd: #3fb950;
+  --cur-eur: #bc8cff;
+  --cur-gold: #e3b341;
+}

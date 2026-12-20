@@ -7,7 +7,8 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "build:servet": "npm --prefix servet ci && npm --prefix servet run build"
   },
   "engines": {
     "node": ">=22"

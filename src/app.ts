@@ -1,7 +1,11 @@
 import { Hono, type Context } from "hono";
 import { serveStatic } from "@hono/node-server/serve-static";
+import { GREETING, createRealtimeSecret, marketBrief, rateLimiter } from "./advisor.js";
 import { FUND_CODE, fetchFundHistory, fetchFundList } from "./funds.js";
 import { fetchGold } from "./gold.js";
+import { requireUser, type TokenVerifier } from "./servet/auth.js";
+import { registerServetRoutes } from "./servet/routes.js";
+import type { ServetStore } from "./servet/store.js";
 import { fetchIndicators } from "./indicators.js";
 import { fetchDepositRates, fetchFx } from "./sources.js";
 import { STAT_CHARTS, fetchStats } from "./stats.js";
@@ -28,8 +32,21 @@ function cdnCache(c: Context) {
   c.header("Netlify-CDN-Cache-Control", "public, s-maxage=3600, stale-while-revalidate=86400, durable");
 }
 
-/** `serveFiles: false` gives the API only, for hosts that serve public/ themselves (Netlify). */
-export function createApp(key = process.env.EVDS_API_KEY, { serveFiles = true } = {}) {
+type AppOptions = {
+  /** false: the API only, for hosts that serve public/ themselves (Netlify). */
+  serveFiles?: boolean;
+  /** OpenAI key for the voice advisor; without it the advisor answers 503. */
+  openaiKey?: string;
+  /** When set, the advisor answers only requests with this value in the x-finans-app header. */
+  appToken?: string;
+  /** Servet (private finance) API; without it the /api/servet/* routes do not exist. */
+  servet?: { verify: TokenVerifier; allowedUserId: string; store?: ServetStore; anthropicKey?: string };
+};
+
+export function createApp(
+  key = process.env.EVDS_API_KEY,
+  { serveFiles = true, openaiKey = process.env.OPENAI_API_KEY, appToken = process.env.FINANS_APP_TOKEN, servet }: AppOptions = {},
+) {
   const app = new Hono();
   const fx = cached(() => fetchFx(key));
   const deposit = cached(() => fetchDepositRates(key));
@@ -122,11 +139,50 @@ export function createApp(key = process.env.EVDS_API_KEY, { serveFiles = true } 
     }
   });
 
+  // Voice advisor: a short-lived OpenAI Realtime key plus today's data in the instructions.
+  const advisorLimit = rateLimiter(10, 60 * 60 * 1000);
+  app.post("/api/advisor/session", async (c) => {
+    c.header("Cache-Control", "no-store");
+    if (!openaiKey) return c.json({ error: "Sesli danışman şu an kapalı." }, 503);
+    if (appToken && c.req.header("x-finans-app") !== appToken) return c.json({ error: "Yetkisiz istek." }, 401);
+    const ip = c.req.header("x-nf-client-connection-ip") ?? c.req.header("x-forwarded-for")?.split(",")[0]?.trim() ?? "?";
+    if (!advisorLimit(ip)) return c.json({ error: "Çok fazla görüşme başlattınız. Biraz sonra tekrar deneyin." }, 429);
+    // Missing data only makes the brief shorter; the call still starts.
+    const [fxData, depositData, indicatorData, fundData] = await Promise.allSettled([fx(), deposit(), indicators(), funds()]);
+    const value = <T,>(r: PromiseSettledResult<T>) => (r.status === "fulfilled" ? r.value : null);
+    const brief = marketBrief({
+      fx: value(fxData),
+      deposit: value(depositData) as Parameters<typeof marketBrief>[0]["deposit"],
+      indicators: value(indicatorData) ?? {},
+      funds: value(fundData),
+    });
+    try {
+      const secret = await createRealtimeSecret(openaiKey, brief);
+      return c.json({ clientSecret: secret.value, expiresAt: secret.expiresAt, model: secret.model, greeting: GREETING });
+    } catch (err) {
+      console.error(err);
+      return c.json({ error: "Danışmana bağlanılamadı. Daha sonra tekrar deneyin." }, 502);
+    }
+  });
+
   app.get("/api/indicators", async (c) => {
     const data = await indicators();
     if (key) cdnCache(c);
     return c.json({ available: Boolean(key), indicators: data });
   });
+
+  if (servet) {
+    // Private data: never let a browser, proxy or CDN keep any /api/servet/* answer (success or error).
+    app.use("/api/servet/*", async (c, next) => {
+      c.header("Cache-Control", "private, no-store");
+      await next();
+      c.res.headers.set("Cache-Control", "private, no-store");
+    });
+    app.use("/api/servet/*", requireUser(servet.verify, servet.allowedUserId));
+    app.get("/api/servet/ping", (c) => c.json({ ok: true }));
+    // Data routes need both the store and the Claude key.
+    if (servet.store && servet.anthropicKey) registerServetRoutes(app, { store: servet.store, anthropicKey: servet.anthropicKey });
+  }
 
   if (!serveFiles) return app;
 
@@ -136,5 +192,7 @@ export function createApp(key = process.env.EVDS_API_KEY, { serveFiles = true } 
     if (!c.req.path.startsWith("/api/")) c.header("Cache-Control", "no-cache");
   });
   app.use("/*", serveStatic({ root: "./public" }));
+  // Servet SPA (built into public/servet): unknown /servet/* paths get its index.html.
+  app.get("/servet/*", serveStatic({ root: "./public", path: "/servet/index.html" }));
   return app;
 }

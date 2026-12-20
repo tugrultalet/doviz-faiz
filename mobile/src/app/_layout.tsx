@@ -5,11 +5,13 @@ import { Appearance } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { useAppStore } from '@/features/store';
+import { useOtaUpdate } from '@/features/updates';
 import { useTheme } from '@/theme';
 
 export default function RootLayout() {
   const t = useTheme();
   const appearance = useAppStore((s) => s.appearance);
+  useOtaUpdate();
 
   // Native controls (tab bar, headers, keyboard) follow the Görünüm choice too. Not on web.
   useEffect(() => {
@@ -28,6 +30,7 @@ export default function RootLayout() {
         <StatusBar style={t.scheme === 'dark' ? 'light' : 'dark'} />
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.bg } }}>
           <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="advisor" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
         </Stack>
       </ThemeProvider>
     </GestureHandlerRootView>

@@ -54,12 +54,32 @@
             }
           ]
         }
+      ],
+      [
+        "@config-plugins/react-native-webrtc",
+        {
+          "microphonePermission": "Sesli yatırım danışmanıyla konuşabilmeniz için Finans mikrofonunuzu kullanır.",
+          "cameraPermission": "Finans kamerayı kullanmaz."
+        }
       ]
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
     },
-    "owner": "tgrltl"
+    "owner": "tgrltl",
+    "extra": {
+      "eas": {
+        "projectId": "05f2ef35-e07a-4e02-995b-9ba7d99d467b"
+      }
+    },
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/05f2ef35-e07a-4e02-995b-9ba7d99d467b",
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
+    }
   }
 }
