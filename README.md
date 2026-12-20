@@ -76,10 +76,12 @@ Gizli anahtarlar (`SUPABASE_SERVICE_ROLE_KEY`, `ANTHROPIC_API_KEY`) hiçbir zama
 3. Authentication → Users → *Add user* ile tek giriş kullanıcısını e-posta + parola ile oluşturun. Authentication → Sign In / Providers (ayarlar) bölümünde **yeni kayıtları kapatın** (disable sign-ups), böylece başka kimse kayıt olamaz.
 4. Bu kullanıcının UUID'sini kopyalayın; `SERVET_USER_ID` olacak.
 5. Netlify → Site configuration → Environment variables bölümüne yukarıdaki sekiz değişkeni girin (`VITE_*` olanlar derlemeden önce tanımlı olmalı).
-6. Deploy edin. Derleme komutu (`netlify.toml`) `npm test && npm run build:servet` çalıştırır; Node sürümü `NODE_VERSION = "22"` ile sabittir (Vite 8 Node ≥ 22.12 ister).
+6. Deploy edin. Derleme komutu (`netlify.toml`) `npm test && npm run build:servet` çalıştırır ve çıktıda demo işareti (`__servet_demo__`) kalırsa derlemeyi başarısız kılar; Node sürümü `NODE_VERSION = "22"` ile sabittir (Vite 8 Node ≥ 22.12 ister).
 7. Doğrulama: `https://<siteniz>/servet/` adresini açın, giriş yapın, bir ekstre yükleyin, tabloyu inceleyip kaydedin.
 
 > **Uyarı:** `0001_banks.sql` geliştirme sürecinde gerçek bir Supabase projesine uygulanmadı ve doğrulanmadı; yalnızca sahte (stub) bileşenlerle birim testi yapıldı. İlk gerçek çalıştırmada kontrol edin: iki tabloda **RLS açık** mı, `statements` bucket'ı **private** mı (Storage ve Table Editor'dan bakın), başka bir kullanıcı verinizi göremiyor mu.
+
+> **Netlify gizli anahtar taraması:** Netlify'ın secret scanning özelliği `VITE_SUPABASE_URL` ve `VITE_SUPABASE_ANON_KEY` değerlerini işaretleyebilir; çünkü bunlar bilerek herkese açıktır ve aynı değerler `VITE_` önekisiz değişkenlerde de bulunur. İlk deploy bir secret-scan hatasıyla başarısız olursa (olursa; doğrulanmış değildir) site ortamına `SECRETS_SCAN_OMIT_KEYS=VITE_SUPABASE_URL,VITE_SUPABASE_ANON_KEY,SUPABASE_URL,SUPABASE_ANON_KEY` ekleyin. Bu dört değer tasarım gereği herkese açıktır; `SUPABASE_SERVICE_ROLE_KEY` ve `ANTHROPIC_API_KEY` hiçbir zaman bu listeye eklenmemeli.
 
 ### Yerel geliştirme
 
@@ -96,12 +98,21 @@ Yalnızca geliştirme modunda `http://localhost:5173/servet/?demo=1` adresi giri
 
 ### Gizlilik ve güvenlik
 
-- Yüklenen dosya okunduktan sonra silinir: silme bir `finally` bloğundadır, yani sunucu çalışmaya devam ettiği sürece okuma hatasında ve uygulamanın kendi zaman aşımlarında da silinir. Ancak Netlify gibi platform fonksiyonu süre sınırında sonlandırırsa `finally` çalışmaz ve ekstre `statements` bucket'ında kalabilir (bucket özeldir, yalnızca sizin kullanıcınız okuyabilir). Temizleyen bir zamanlanmış iş yoktur: bir zaman aşımından sonra Supabase panelinde Storage → `statements` bölümüne bakıp artakalan dosyaları elle silin.
+- Yüklenen dosya okunduktan sonra silinir: silme bir `finally` bloğundadır, yani sunucu çalışmaya devam ettiği sürece okuma hatasında ve uygulamanın kendi zaman aşımlarında da silinir. Ancak Netlify gibi platform fonksiyonu süre sınırında sonlandırırsa `finally` çalışmaz ve ekstre `statements` bucket'ında kalabilir (bucket özeldir, yalnızca sizin kullanıcınız okuyabilir). Bunu hafifletmek için tarayıcı da, dosyayı yüklerken kullandığı kendi oturumuyla, `runUploads` içindeki `finally` bloğunda yüklediği dosyayı siler; platform fonksiyonu kesse bile bu silme normalde dosyayı temizler. Bu bir en iyi çaba önlemidir (sekme kapanır ya da bağlantı kopar ise çalışmayabilir), garanti değildir. Temizleyen bir zamanlanmış iş yoktur: bir zaman aşımından sonra Supabase panelinde Storage → `statements` bölümüne bakıp artakalan dosyaları elle silin.
 - Satırlara yalnızca sizin kullanıcı kimliğiniz erişebilir: veritabanında RLS, sunucuda `SERVET_USER_ID` denetimi.
 - Ekstreler okunmak üzere Anthropic API'sine gönderilir; bunu istemiyorsanız kullanmayın.
 - Site adresini herkese açıkmış gibi paylaşmayın: giriş zorunludur, ama yine de adresi gizli tutmanız iyi olur.
 - `SUPABASE_SERVICE_ROLE_KEY` ve `ANTHROPIC_API_KEY` tarayıcıya hiç gitmemeli; yalnızca Netlify ortam değişkeni olarak durur.
 - Bucket özeldir ve dosya yolu `<kullanıcı_id>/<dosya>` biçimindedir.
+
+### Yanlış kayıt nasıl düzeltilir
+
+Kaydedilmiş bakiyeler ve hesaplar uygulamada henüz düzenlenemez ya da silinemez. Yükleme sonrası, kaydetmeden önce her satırın sahibini (Şahıs/Şirket) tabloda değiştirebilirsiniz; sahibi değiştirilen satır ayrı bir hesap sayılır ve diğer sahibin hesabının üzerine yazmaz. Kaydedilmiş yanlış bir satırı düzeltmek için:
+
+- Supabase panelinde Table editor → `balance_snapshots` ve `accounts` tablolarından ilgili satırı düzeltin ya da silin; ya da
+- Aynı ayı doğru sahiple yeniden yükleyip kaydedin, ardından yanlış hesabın satırını aynı panelden silin.
+
+Düzenleme/silme ekranı planlanmış bir sonraki iştir; henüz yapılmadı.
 
 ### Bilinen sınırlar
 
