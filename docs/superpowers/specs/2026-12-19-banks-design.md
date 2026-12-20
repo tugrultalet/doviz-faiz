@@ -31,7 +31,7 @@ Veri: **Supabase** (Postgres + Auth + Storage), tek kullanıcılı giriş. (Seç
 - Aylık bakiye kayıtları hesap + ay bazında saklanır; geçen aya göre fark bundan hesaplanır.
 - Altın bakiye gram + USD karşılığı olarak tutulur.
 - **Arayüz (kullanıcı isteği: mevcut arayüz beğenilmiyor):** shadcn/ui + Tailwind, görünüm yönü **"Koyu yoğun"** (kullanıcı seçti; ilk denenen cam/sade yönler beğenilmedi veya elendi): koyu zemin (`#0b0e14`), düz kartlar (`#11151d`, 1px `#1f2633` kenarlık, 8px köşe), sabit genişlikli (monospace) yazı, küçük ve sık boşluklar, tek vurgu rengi yeşil (`#3fb950`), başlıklar küçük harf-büyük (uppercase) ve soluk, ince çubuk grafikler. Bulanık/yarı saydam cam efekti yok. Sadece koyu mod. shadcn React ister, mevcut site düz HTML/JS olduğu için Servet aynı repoda ayrı bir Vite + React uygulaması (`servet/`) olarak kurulur; `public/servet/` içine derlenir ve `/servet/` adresinden sunulur. Eski sayfalara dokunulmaz.
-- `public/servet.html` prototipi atılacak referanstır; gerçek arayüz yeni uygulamada yazılır.
+- Planlama aşamasındaki prototip (gerçek kişisel veri içerdiği için depodan kaldırıldı) yalnızca referanstı; gerçek arayüz yeni uygulamada yazılır.
 
 ## Builder'a bırakılanlar
 Tablo şemasının ayrıntıları, istem (prompt) ve çıktı şeması, hata/yeniden deneme davranışı, çok sayfalı PDF sınırları, kur kaynağı (mevcut TCMB/ECB altyapısı).
