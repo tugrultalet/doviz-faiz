@@ -40,26 +40,28 @@ export function parseAmount(s: string): number | null {
   if (t.startsWith("+")) t = t.slice(1);
   if (!/^\d[\d.,]*$/.test(t)) return null;
 
-  const lastDot = t.lastIndexOf(".");
-  const lastComma = t.lastIndexOf(",");
-  let dec: "." | "," | null = null;
-  if (lastDot >= 0 && lastComma >= 0) {
-    dec = lastDot > lastComma ? "." : ",";
-  } else if (lastDot >= 0 || lastComma >= 0) {
-    const sep = lastDot >= 0 ? "." : ",";
-    const count = t.split(sep).length - 1;
-    const tail = t.length - t.lastIndexOf(sep) - 1;
-    const head = t.slice(0, t.indexOf(sep));
-    if (count > 1) dec = null; // repeated → thousands
-    else if (sep === "." && tail === 3 && head !== "0" && head !== "") dec = null;
-    else dec = sep;
-  }
   let norm: string;
-  if (dec === null) norm = t.replace(/[.,]/g, "");
-  else {
-    const other = dec === "." ? "," : ".";
-    if (t.split(dec).length > 2) return null;
-    norm = t.split(other).join("").replace(dec, ".");
+  const seps: string[] = t.match(/[.,]/g) ?? [];
+  if (seps.length === 0) {
+    norm = t;
+  } else if (seps.includes(".") && seps.includes(",")) {
+    // last separator is the decimal one; the other must group the integer part in 3s
+    const dec = t.lastIndexOf(".") > t.lastIndexOf(",") ? "." : ",";
+    const grp = dec === "." ? "," : ".";
+    const re = new RegExp(`^\\d{1,3}(?:\\${grp}\\d{3})+\\${dec}\\d+$`);
+    if (!re.test(t)) return null;
+    norm = t.split(grp).join("").replace(dec, ".");
+  } else {
+    const sep = seps[0] as string;
+    if (seps.length > 1) {
+      // repeated identical separator: strict thousands groups only
+      if (!new RegExp(`^\\d{1,3}(?:\\${sep}\\d{3})+$`).test(t)) return null;
+      norm = t.split(sep).join("");
+    } else {
+      const [head, tail] = t.split(sep);
+      const thousands = tail.length === 3 && /^[1-9]\d{0,2}$/.test(head);
+      norm = thousands ? head + tail : `${head}.${tail}`;
+    }
   }
   const n = Number(norm);
   if (!Number.isFinite(n)) return null;

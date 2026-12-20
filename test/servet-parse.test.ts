@@ -47,6 +47,21 @@ describe("validateRows", () => {
     expect(a("")).toBeUndefined();
     expect(a("abc")).toBeUndefined();
   });
+  it("reads thousands/decimal separators symmetrically", () => {
+    const a = (s: string) => validateRows([row({ amount: s })])[0]?.amount;
+    const cases: [string, number][] = [
+      ["1,234", 1234], ["1,000", 1000], ["100,000", 100000], ["1.234", 1234],
+      ["12.345.678", 12345678], ["12,345,678", 12345678], ["1.234,5", 1234.5], ["1,234.5", 1234.5],
+      ["0,5", 0.5], ["0.5", 0.5], ["0,123", 0.123], ["0.123", 0.123], ["1234,567", 1234.567],
+      ["1,23", 1.23], ["1.5", 1.5], ["1234", 1234], ["(1,234.00)", -1234],
+    ];
+    for (const [i, o] of cases) expect(a(i), i).toBe(o);
+  });
+  it("rejects malformed grouping", () => {
+    const a = (s: string) => validateRows([row({ amount: s })])[0]?.amount;
+    for (const i of ["1.23.45", "1,2,3", "1,234,5", "1.234.5", "1.23,45", "12,34.56", "1.234,567,8"])
+      expect(a(i), i).toBeUndefined();
+  });
   it("keeps negative numbers", () => {
     expect(validateRows([row({ amount: -720000 })])[0].amount).toBe(-720000);
   });
