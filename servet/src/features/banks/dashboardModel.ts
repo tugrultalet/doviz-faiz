@@ -1,5 +1,5 @@
 // Pure dashboard logic (no React, no browser globals) so it can be tested from the root vitest.
-import { totals, type Balance, type Currency, type Owner, type Rates } from "@domain";
+import { accountKey, totals, type Balance, type Currency, type Owner, type Rates } from "@domain";
 import { formatAmount } from "./reviewModel";
 
 export type OverviewBalance = Balance & { accountId: string; confidence: number };
@@ -39,8 +39,16 @@ const TITLES: Record<SectionId, string> = { personal: "Şahıs", company: "Şirk
 
 export type Segment = { currency: Currency; native: number; tryValue: number; share: number };
 export type BankBar = { bank: string; tryValue: number; share: number };
-/** first: no earlier month to compare; diff: TL change (same rates for both months) and % of |previous|. */
-export type Change = { kind: "first" } | { kind: "diff"; tryDiff: number; pct: number | null };
+/** Accounts left out of the change: new this month ("yeni") or only in the previous month ("kapanan"); TL at current rates. */
+export type Excluded = { newCount: number; newTry: number; closedCount: number; closedTry: number };
+/**
+ * Like-for-like change over accounts present in both months (same current rates for both).
+ * first: no previous balances; none: previous has data but no account matches; diff: TL change and % of |matched previous|.
+ */
+export type Change =
+  | { kind: "first" }
+  | { kind: "none"; excluded: Excluded }
+  | { kind: "diff"; tryDiff: number; pct: number | null; excluded: Excluded };
 export type SectionView = {
   id: SectionId;
   title: string;
@@ -79,13 +87,40 @@ function section(id: SectionId, cur: Balance[], prev: Balance[], r: Rates): Sect
     .map(([bank, tryValue]) => ({ bank, tryValue, share: bankTotal ? Math.abs(tryValue) / bankTotal : 0 }))
     .sort((a, b) => Math.abs(b.tryValue) - Math.abs(a.tryValue) || a.bank.localeCompare(b.bank, "tr"));
 
-  let change: Change = { kind: "first" };
-  if (before.length > 0) {
-    const prevTotal = totals(before, r).all.tryTotal;
-    const tryDiff = t.tryTotal - prevTotal;
-    change = { kind: "diff", tryDiff, pct: prevTotal !== 0 ? (tryDiff / Math.abs(prevTotal)) * 100 : null };
+  return { id, title: TITLES[id], empty: mine.length === 0, tryTotal: t.tryTotal, change: changeOf(mine, before, r), segments, banks };
+}
+
+function changeOf(cur: Balance[], prev: Balance[], r: Rates): Change {
+  if (prev.length === 0) return { kind: "first" };
+  const tryOf = (b: Balance) => b.amount * rateOf(b.currency, r);
+  const before = new Map<string, number>();
+  for (const p of prev) before.set(accountKey(p), (before.get(accountKey(p)) ?? 0) + tryOf(p));
+  const now = new Map<string, number>();
+  for (const c of cur) now.set(accountKey(c), (now.get(accountKey(c)) ?? 0) + tryOf(c));
+  const excluded: Excluded = { newCount: 0, newTry: 0, closedCount: 0, closedTry: 0 };
+  let curMatched = 0;
+  let prevMatched = 0;
+  let matched = 0;
+  for (const [k, v] of now) {
+    const p = before.get(k);
+    if (p === undefined) {
+      excluded.newCount++;
+      excluded.newTry += v;
+    } else {
+      matched++;
+      curMatched += v;
+      prevMatched += p;
+    }
   }
-  return { id, title: TITLES[id], empty: mine.length === 0, tryTotal: t.tryTotal, change, segments, banks };
+  for (const [k, v] of before) {
+    if (!now.has(k)) {
+      excluded.closedCount++;
+      excluded.closedTry += v;
+    }
+  }
+  if (matched === 0) return { kind: "none", excluded };
+  const tryDiff = curMatched - prevMatched;
+  return { kind: "diff", tryDiff, pct: prevMatched !== 0 ? (tryDiff / Math.abs(prevMatched)) * 100 : null, excluded };
 }
 
 /** Şahıs, Şirket and Genel toplam views; Şahıs + Şirket TL always equals Genel toplam. */
@@ -126,3 +161,11 @@ export type DashboardDeps = {
   overview(month: string): Promise<Overview>;
   rates(): Promise<{ fx: FxResponse; gold: GoldResponse }>;
 };
+
+/** "+1 yeni hesap (₺500.000), 1 kapanan hesap (₺120.000) değişime dahil değil", or null when nothing is excluded. */
+export function formatExcluded(e: Excluded, display: Display, usdRate: number): string | null {
+  const parts: string[] = [];
+  if (e.newCount) parts.push(`+${e.newCount} yeni hesap (${formatMoney(convert(e.newTry, display, usdRate), display)})`);
+  if (e.closedCount) parts.push(`${e.closedCount} kapanan hesap (${formatMoney(convert(e.closedTry, display, usdRate), display)})`);
+  return parts.length ? `${parts.join(", ")} değişime dahil değil` : null;
+}

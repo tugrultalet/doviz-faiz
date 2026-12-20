@@ -9,6 +9,7 @@ import {
   buildSections,
   convert,
   formatChange,
+  formatExcluded,
   formatMoney,
   formatNative,
   formatRate,
@@ -188,15 +189,22 @@ function SectionCard({ s, display, usd }: { s: SectionView; display: Display; us
             <div className="mt-0.5 text-[11px] text-muted-foreground">
               {s.change.kind === "first" ? (
                 "ilk kayıt"
+              ) : s.change.kind === "none" ? (
+                "karşılaştırılacak ortak hesap yok"
               ) : (
                 <span
-                  title="Değişim, iki ay için de güncel kurlarla hesaplanır; kur farkı değişime karışmaz."
+                  title="Değişim, iki ayda da bulunan hesaplar üzerinden ve iki ay için de güncel kurlarla hesaplanır; kur farkı değişime karışmaz."
                   className={cn("tabular-nums", s.change.tryDiff < 0 ? "text-bad" : s.change.tryDiff > 0 ? "text-good" : "")}
                 >
                   {formatChange(s.change, display, usd)} <span className="text-muted-foreground">geçen aya göre</span>
                 </span>
               )}
             </div>
+            {s.change.kind !== "first" && formatExcluded(s.change.excluded, display, usd) && (
+              <div title={formatExcluded(s.change.excluded, display, usd)!} className="mt-0.5 text-[10px] text-muted-foreground">
+                {formatExcluded(s.change.excluded, display, usd)}
+              </div>
+            )}
           </div>
 
           <div>
