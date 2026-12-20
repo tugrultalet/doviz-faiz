@@ -6,7 +6,12 @@ import { defineConfig } from "vite";
 export default defineConfig({
   base: "/servet/",
   plugins: [react(), tailwindcss()],
-  resolve: { alias: { "@": path.resolve(import.meta.dirname, "src") } },
+  resolve: {
+    alias: {
+      "@": path.resolve(import.meta.dirname, "src"),
+      "@server": path.resolve(import.meta.dirname, "../src/servet"),
+    },
+  },
   build: { outDir: "../public/servet", emptyOutDir: true },
   server: { proxy: { "/api": "http://localhost:8787" } },
 });

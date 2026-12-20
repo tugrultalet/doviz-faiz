@@ -4,6 +4,10 @@ import { Login } from "@/components/Login";
 import { Panel } from "@/components/Panel";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/lib/supabase";
+import { UploadCard } from "@/features/banks/UploadCard";
+import { realDeps } from "@/features/banks/realDeps";
+import { demoDeps } from "@/features/banks/demoDeps";
+import { useUploads } from "@/features/banks/useUploads";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const TABS = [
@@ -12,6 +16,9 @@ const TABS = [
   { id: "gelir-gider", label: "Gelir/Gider", soon: true },
   { id: "arsiv", label: "Arşiv", soon: true },
 ];
+
+// Dev-only: ?demo=1 skips login and uses fake deps. `import.meta.env.DEV` is a build-time false, so this is dead code in production.
+const DEMO = import.meta.env.DEV && new URLSearchParams(location.search).get("demo") === "1";
 
 export default function App() {
   // undefined: still checking; null: logged out.
@@ -24,7 +31,9 @@ export default function App() {
     return () => data.subscription.unsubscribe();
   }, []);
 
-  if (!supabase) {
+  const uploads = useUploads(DEMO ? demoDeps : realDeps);
+
+  if (!supabase && !DEMO) {
     return (
       <div className="mx-auto mt-24 max-w-[480px] px-4">
         <Panel title="Kurulum gerekli">
@@ -36,8 +45,10 @@ export default function App() {
       </div>
     );
   }
-  if (session === undefined) return null;
-  if (!session) return <Login />;
+  if (!DEMO) {
+    if (session === undefined) return null;
+    if (!session) return <Login />;
+  }
 
   return (
     <div className="mx-auto max-w-[1250px] px-[30px] py-[30px]">
@@ -60,9 +71,7 @@ export default function App() {
           ))}
         </TabsList>
         <TabsContent value="bankalar" className="mt-2">
-          <Panel title="Bankalar">
-            <p className="m-0 text-muted-foreground">Banka dökümlerini yüklemek için hazır.</p>
-          </Panel>
+          <UploadCard uploads={uploads} />
         </TabsContent>
       </Tabs>
     </div>

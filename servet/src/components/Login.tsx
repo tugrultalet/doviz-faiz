@@ -15,9 +15,14 @@ export function Login() {
     if (!supabase) return;
     setBusy(true);
     setError("");
-    const { error: err } = await supabase.auth.signInWithPassword({ email, password });
-    if (err) setError("Giriş başarısız. E-posta veya şifre hatalı.");
-    setBusy(false);
+    try {
+      const { error: err } = await supabase.auth.signInWithPassword({ email, password });
+      if (err) setError("Giriş başarısız. E-posta veya şifre hatalı.");
+    } catch {
+      setError("Bağlantı hatası, tekrar dene.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
