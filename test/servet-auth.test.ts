@@ -22,6 +22,13 @@ describe("servet auth middleware", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true });
   });
+  it("marks every servet answer private, no-store (200, 401 and 403)", async () => {
+    for (const [token, status] of [["good", 200], [undefined, 401], ["other", 403]] as const) {
+      const res = await ping(token);
+      expect(res.status).toBe(status);
+      expect(res.headers.get("cache-control")).toBe("private, no-store");
+    }
+  });
   it("has no servet routes when not configured", async () => {
     const closed = createApp(undefined, { serveFiles: false });
     expect((await closed.request("/api/servet/ping", { headers: { Authorization: "Bearer good" } })).status).toBe(404);

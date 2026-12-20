@@ -172,6 +172,12 @@ export function createApp(
   });
 
   if (servet) {
+    // Private data: never let a browser, proxy or CDN keep any /api/servet/* answer (success or error).
+    app.use("/api/servet/*", async (c, next) => {
+      c.header("Cache-Control", "private, no-store");
+      await next();
+      c.res.headers.set("Cache-Control", "private, no-store");
+    });
     app.use("/api/servet/*", requireUser(servet.verify, servet.allowedUserId));
     app.get("/api/servet/ping", (c) => c.json({ ok: true }));
     // Data routes need both the store and the Claude key.
