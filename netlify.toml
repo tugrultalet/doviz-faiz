@@ -4,6 +4,13 @@
   publish = "public"
   command = "npm test && npm run build:servet"
 
+# Vite 8 (servet/) needs Node ^20.19 || >=22.12; the root package.json asks for >=22.
+# Pinned so a change in Netlify's default Node cannot break the build.
+[build.environment]
+  NODE_VERSION = "22"
+
+# Synchronous functions have a fixed Netlify time limit that netlify.toml cannot raise;
+# Servet's /parse (Claude call) can approach it. See README "Bilinen sınırlar".
 [functions]
   node_bundler = "esbuild"
 
