@@ -96,7 +96,7 @@ Yalnızca geliştirme modunda `http://localhost:5173/servet/?demo=1` adresi giri
 
 ### Gizlilik ve güvenlik
 
-- Yüklenen dosya okunduktan sonra silinir; okuma hata verse veya zaman aşımına uğrasa bile silinir.
+- Yüklenen dosya okunduktan sonra silinir: silme bir `finally` bloğundadır, yani sunucu çalışmaya devam ettiği sürece okuma hatasında ve uygulamanın kendi zaman aşımlarında da silinir. Ancak Netlify gibi platform fonksiyonu süre sınırında sonlandırırsa `finally` çalışmaz ve ekstre `statements` bucket'ında kalabilir (bucket özeldir, yalnızca sizin kullanıcınız okuyabilir). Temizleyen bir zamanlanmış iş yoktur: bir zaman aşımından sonra Supabase panelinde Storage → `statements` bölümüne bakıp artakalan dosyaları elle silin.
 - Satırlara yalnızca sizin kullanıcı kimliğiniz erişebilir: veritabanında RLS, sunucuda `SERVET_USER_ID` denetimi.
 - Ekstreler okunmak üzere Anthropic API'sine gönderilir; bunu istemiyorsanız kullanmayın.
 - Site adresini herkese açıkmış gibi paylaşmayın: giriş zorunludur, ama yine de adresi gizli tutmanız iyi olur.
@@ -106,5 +106,5 @@ Yalnızca geliştirme modunda `http://localhost:5173/servet/?demo=1` adresi giri
 ### Bilinen sınırlar
 
 - Dosya türleri: PDF, PNG, JPEG, WebP, GIF. Dosya başına en çok 10 MB (bucket ve sunucu aynı sınırı uygular). Bir kayıtta en çok 500 satır.
-- Her dosya ayrı bir istektir. Netlify'ın senkron fonksiyon süre sınırı (varsayılan yaklaşık 10 sn; planınıza göre değişir, bkz. Netlify belgeleri) Claude'un okuma süresinden kısa olabilir. Varsayılan zaman aşımlarıyla temizlik öncesi en kötü sunucu süresi yaklaşık 30 sn'dir (okuma 20 sn + depolama istekleri). **Bu bilinen bir risktir, çözülmüş değildir**: büyük PDF'lerde zaman aşımı olursa `SERVET_PARSE_TIMEOUT_MS` değerini düşürün veya `/parse` uç noktasını Netlify background function'a taşıyın.
+- Her dosya ayrı bir istektir. Netlify'ın senkron fonksiyon süre sınırı (varsayılan yaklaşık 10 sn; planınıza göre değişir, bkz. Netlify belgeleri) Claude'un okuma süresinden kısa olabilir. Kodda bir `/parse` isteği şu zinciri izleyebilir: jeton doğrulama (5 sn) → dosyayı okuma (10 sn) → Claude (20 sn, `SERVET_PARSE_TIMEOUT_MS`) → hesap listesi (10 sn) → dosyayı silme (10 sn) ≈ 55 sn en kötü durum. Tipik süre çok daha kısadır (çoğunlukla Claude'un okuması). **Bu bilinen bir risktir, çözülmüş değildir**: platform süre sınırında fonksiyonu keserse dosya silinmeyebilir (bkz. Gizlilik). `SERVET_PARSE_TIMEOUT_MS` değerini düşürmek yalnızca Claude kısmını kısaltır, diğer adımlar sabittir; büyük PDF'lerde sorun olursa ayrıca `/parse` uç noktasını Netlify background function'a taşımayı düşünün.
 - Netlify'daki sunucu tarafı fonksiyon süresi `netlify.toml` ile ayarlanamaz.
