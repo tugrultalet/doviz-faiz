@@ -4,10 +4,11 @@ import { discoverSeries } from "./evds.js";
 import { fetchGold } from "./gold.js";
 import { fetchIndicators } from "./indicators.js";
 import { fetchDepositRates, fetchFx } from "./sources.js";
+import { servetFromEnv } from "./servet/auth.js";
 import { fetchStats } from "./stats.js";
 
 const port = Number(process.env.PORT ?? 8787);
-serve({ fetch: createApp().fetch, port }, () => console.log(`http://localhost:${port}`));
+serve({ fetch: createApp(undefined, { servet: servetFromEnv((n) => process.env[n]) }).fetch, port }, () => console.log(`http://localhost:${port}`));
 
 // Startup self-check: one log line per EVDS series, so wrong codes show up in the Render log.
 const key = process.env.EVDS_API_KEY;

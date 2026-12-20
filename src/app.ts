@@ -3,6 +3,7 @@ import { serveStatic } from "@hono/node-server/serve-static";
 import { GREETING, createRealtimeSecret, marketBrief, rateLimiter } from "./advisor.js";
 import { FUND_CODE, fetchFundHistory, fetchFundList } from "./funds.js";
 import { fetchGold } from "./gold.js";
+import { requireUser, type TokenVerifier } from "./servet/auth.js";
 import { fetchIndicators } from "./indicators.js";
 import { fetchDepositRates, fetchFx } from "./sources.js";
 import { STAT_CHARTS, fetchStats } from "./stats.js";
@@ -36,11 +37,13 @@ type AppOptions = {
   openaiKey?: string;
   /** When set, the advisor answers only requests with this value in the x-finans-app header. */
   appToken?: string;
+  /** Servet (private finance) API; without it the /api/servet/* routes do not exist. */
+  servet?: { verify: TokenVerifier; allowedUserId: string };
 };
 
 export function createApp(
   key = process.env.EVDS_API_KEY,
-  { serveFiles = true, openaiKey = process.env.OPENAI_API_KEY, appToken = process.env.FINANS_APP_TOKEN }: AppOptions = {},
+  { serveFiles = true, openaiKey = process.env.OPENAI_API_KEY, appToken = process.env.FINANS_APP_TOKEN, servet }: AppOptions = {},
 ) {
   const app = new Hono();
   const fx = cached(() => fetchFx(key));
@@ -165,6 +168,11 @@ export function createApp(
     if (key) cdnCache(c);
     return c.json({ available: Boolean(key), indicators: data });
   });
+
+  if (servet) {
+    app.use("/api/servet/*", requireUser(servet.verify, servet.allowedUserId));
+    app.get("/api/servet/ping", (c) => c.json({ ok: true }));
+  }
 
   if (!serveFiles) return app;
 

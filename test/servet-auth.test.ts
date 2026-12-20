@@ -1,0 +1,71 @@
+import { describe, expect, it, vi } from "vitest";
+import { createApp } from "../src/app.js";
+import { servetFromEnv, supabaseVerifier, type TokenVerifier } from "../src/servet/auth.js";
+
+const verify: TokenVerifier = async (token) => (token === "good" ? { userId: "u1" } : token === "other" ? { userId: "u2" } : null);
+const app = createApp(undefined, { serveFiles: false, servet: { verify, allowedUserId: "u1" } });
+const ping = (token?: string) =>
+  app.request("/api/servet/ping", { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+
+describe("servet auth middleware", () => {
+  it("rejects a request without a token", async () => {
+    expect((await ping()).status).toBe(401);
+  });
+  it("rejects an invalid token", async () => {
+    expect((await ping("bad")).status).toBe(401);
+  });
+  it("rejects a valid token of another user", async () => {
+    expect((await ping("other")).status).toBe(403);
+  });
+  it("lets the allowed user in", async () => {
+    const res = await ping("good");
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true });
+  });
+  it("has no servet routes when not configured", async () => {
+    const closed = createApp(undefined, { serveFiles: false });
+    expect((await closed.request("/api/servet/ping", { headers: { Authorization: "Bearer good" } })).status).toBe(404);
+  });
+});
+
+describe("supabaseVerifier", () => {
+  const stub = (impl: () => Promise<Response>) => {
+    const f = vi.fn(impl);
+    vi.stubGlobal("fetch", f);
+    return f;
+  };
+  it("sends both headers and returns the user id on 200", async () => {
+    const f = stub(async () => new Response(JSON.stringify({ id: "u1" }), { status: 200 }));
+    expect(await supabaseVerifier("https://x.supabase.co", "anon")("tok")).toEqual({ userId: "u1" });
+    expect(f.mock.calls[0][0]).toBe("https://x.supabase.co/auth/v1/user");
+    expect(f.mock.calls[0][1]).toMatchObject({ headers: { Authorization: "Bearer tok", apikey: "anon" } });
+    vi.unstubAllGlobals();
+  });
+  it("returns null on 401", async () => {
+    stub(async () => new Response("{}", { status: 401 }));
+    expect(await supabaseVerifier("https://x.supabase.co", "anon")("tok")).toBeNull();
+    vi.unstubAllGlobals();
+  });
+  it("returns null when fetch throws", async () => {
+    stub(async () => {
+      throw new Error("down");
+    });
+    expect(await supabaseVerifier("https://x.supabase.co", "anon")("tok")).toBeNull();
+    vi.unstubAllGlobals();
+  });
+});
+
+describe("servetFromEnv", () => {
+  const all: Record<string, string> = { SUPABASE_URL: "https://x.supabase.co", SUPABASE_ANON_KEY: "a", SERVET_USER_ID: "u1" };
+  it("is undefined unless all three are set", () => {
+    for (const k of Object.keys(all)) {
+      const { [k]: _omit, ...rest } = all;
+      expect(servetFromEnv((n) => rest[n])).toBeUndefined();
+    }
+  });
+  it("returns verifier and user id when set", () => {
+    const s = servetFromEnv((n) => all[n]);
+    expect(s?.allowedUserId).toBe("u1");
+    expect(typeof s?.verify).toBe("function");
+  });
+});
