@@ -83,7 +83,7 @@ body:before,body:after{display:none}
 </style>
 </head>
 <body>
-<div class="proto">PROTOTİP – örnek veri, kayıt yapmaz. Görünüm: shadcn/ui tarzı + yarı saydam "liquid glass" (gerçek sürümde gerçek shadcn bileşenleri kullanılacak).</div>
+<div class="proto">PROTOTİP – örnek veri, kayıt yapmaz. Seçilen yön: 2 Koyu yoğun (gerçek sürümde gerçek shadcn bileşenleri kullanılacak).</div>
 <div class="wrap">
 <header class="top">
   <div><h1>Servet</h1><div class="muted small" id="rates"></div></div>
@@ -325,7 +325,7 @@ function closeArchive(){$("modal").classList.remove("on")}
 function saveArchive(){const n=$("m-note").value.trim()||"(not yok)";archive.push({d:"19 Ara 2026",kur:fx.USD,cashU:cash/fx.USD,reU:reTry/fx.USD,note:n});closeArchive();render();document.querySelector('#tabs [data-v="arch"]').click()}
 function setStyle(v){document.documentElement.dataset.style=v;[...$("sty").children].forEach(x=>x.classList.toggle("on",x.dataset.s===v));try{localStorage.setItem("servet-style",v)}catch{}}
 $("sty").onclick=e=>{const b=e.target.closest("button");if(b)setStyle(b.dataset.s)};
-setStyle(new URLSearchParams(location.search).get("stil")||(()=>{try{return localStorage.getItem("servet-style")}catch{}})()||"sade");
+setStyle(new URLSearchParams(location.search).get("stil")||(()=>{try{return localStorage.getItem("servet-style")}catch{}})()||"terminal");
 render();
 </script>
 </body>
