@@ -1,6 +1,6 @@
 // Pure review logic (no React, no browser globals) so it can be tested from the root vitest.
 import { parseAmount } from "@server/amount";
-import type { Currency, Owner } from "@server/domain";
+import { accountKey, type Currency, type Owner } from "@server/domain";
 import type { MatchedRow } from "@server/match";
 
 export type SnapshotInput = {
@@ -74,8 +74,29 @@ export function canConfirm(rows: ReviewRow[]): { ok: boolean; reason?: string } 
   if (inc.length === 0) return { ok: false, reason: "Onaylanacak satır yok." };
   if (inc.some((r) => r.ownerChoice === null)) return { ok: false, reason: "Sahibi seçilmemiş hesap var." };
   if (inc.some((r) => rowAmount(r) === null)) return { ok: false, reason: "Geçersiz tutar var." };
+  const seen = new Map<string, ReviewRow>();
+  for (const r of inc) {
+    const k = accountKey({ bank: r.bank, kind: r.kind, currency: r.currency, owner: r.ownerChoice as Owner });
+    if (seen.has(k)) {
+      return { ok: false, reason: `Aynı hesap iki satırda var: ${r.bank} ${r.kind} ${r.currency}. Birini dışarıda bırak.` };
+    }
+    seen.set(k, r);
+  }
   return { ok: true };
 }
+
+/** Re-merge of the rows on screen with a fresh MatchedRow list: user edits survive for rows with the same key. */
+export function mergeReview(prev: ReviewRow[], next: MatchedRow[]): ReviewRow[] {
+  const old = new Map(prev.map((r) => [r.id, r]));
+  return initReview(next).map((r) => {
+    const o = old.get(r.id);
+    if (!o) return r;
+    const edited = o.amountText !== o.initialText;
+    return { ...r, excluded: o.excluded, ownerChoice: o.ownerChoice, amountText: edited ? o.amountText : r.initialText };
+  });
+}
+
+export const isValidMonth = (s: string): boolean => /^\d{4}-(0[1-9]|1[0-2])$/.test(s);
 
 export function toSnapshotInputs(rows: ReviewRow[]): SnapshotInput[] {
   return rows

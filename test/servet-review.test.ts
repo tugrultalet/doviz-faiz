@@ -7,6 +7,8 @@ import {
   formatAmount,
   groupByOwner,
   initReview,
+  isValidMonth,
+  mergeReview,
   parseEditedAmount,
   toSnapshotInputs,
   type ReviewRow,
@@ -169,5 +171,76 @@ describe("diffLabel", () => {
     const r = review([{ amount: 1000, prevAmount: 1000 }])[0];
     r.amountText = "1.200";
     expect(diffLabel(r)).toEqual({ text: "+₺200", tone: "up" });
+  });
+});
+
+describe("fix round 1", () => {
+  it("blocks two included rows that become the same account", () => {
+    const rs = review([{ bank: "Papara", kind: "Cüzdan", owner: null, accountId: null }, { bank: "papara", kind: "Cüzdan", owner: "personal" }]);
+    rs[0].ownerChoice = "personal";
+    const c = canConfirm(rs);
+    expect(c.ok).toBe(false);
+    expect(c.reason).toContain("Aynı hesap iki satırda var");
+    rs[0].ownerChoice = "company";
+    expect(canConfirm(rs).ok).toBe(true);
+  });
+  it("excluding one of the pair unblocks", () => {
+    const rs = review([{ bank: "P", owner: null, accountId: null }, { bank: "P", owner: "personal" }]);
+    rs[0].ownerChoice = "personal";
+    expect(canConfirm(rs).ok).toBe(false);
+    rs[0].excluded = true;
+    expect(canConfirm(rs).ok).toBe(true);
+  });
+  it("retyping the original text counts as untouched", () => {
+    const rs = review([{ amount: 1000.5, confidence: 0.6 }]);
+    const orig = rs[0].amountText;
+    rs[0].amountText = "2.000";
+    rs[0].amountText = orig;
+    const [o] = toSnapshotInputs(rs);
+    expect(o.amount).toBe(1000.5);
+    expect(o.confidence).toBe(0.6);
+  });
+  it("initial text round-trips through parseEditedAmount", () => {
+    for (const v of [1234.5, 24108437.5, 0.5, -720000, 12345, -8420.75]) {
+      expect(parseEditedAmount(review([{ amount: v }])[0].amountText)).toBe(v);
+    }
+  });
+  it("owner chosen then reverted to null blocks", () => {
+    const rs = review([{ owner: null, accountId: null }]);
+    rs[0].ownerChoice = "company";
+    expect(canConfirm(rs).ok).toBe(true);
+    rs[0].ownerChoice = null;
+    expect(canConfirm(rs)).toEqual({ ok: false, reason: "Sahibi seçilmemiş hesap var." });
+  });
+  it("mergeReview keeps edits/exclude/owner, adopts new text for untouched, drops and adds keys", () => {
+    const prev = review([
+      { key: "a", amount: 100 },
+      { key: "b", amount: 200 },
+      { key: "c", owner: null, accountId: null },
+      { key: "gone", amount: 1 },
+    ]);
+    prev[0].amountText = "150";
+    prev[1].excluded = true;
+    prev[2].ownerChoice = "company";
+    const next = [
+      mrow({ key: "a", amount: 999 }),
+      mrow({ key: "b", amount: 300 }),
+      mrow({ key: "c", owner: null, accountId: null }),
+      mrow({ key: "new", amount: 5 }),
+    ];
+    const out = mergeReview(prev, next);
+    expect(out.map((r) => r.id)).toEqual(["a", "b", "c", "new"]);
+    expect(out[0].amountText).toBe("150");
+    expect(out[0].initialText).toBe("999");
+    expect(out[1].excluded).toBe(true);
+    expect(out[1].amountText).toBe("300");
+    expect(out[2].ownerChoice).toBe("company");
+    expect(out[3].amountText).toBe("5");
+  });
+  it("isValidMonth", () => {
+    expect(isValidMonth("2026-12")).toBe(true);
+    expect(isValidMonth("")).toBe(false);
+    expect(isValidMonth("2026-13")).toBe(false);
+    expect(isValidMonth("26-01")).toBe(false);
   });
 });

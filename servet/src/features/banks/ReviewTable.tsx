@@ -14,6 +14,8 @@ import {
   formatAmount,
   groupByOwner,
   initReview,
+  isValidMonth,
+  mergeReview,
   rowAmount,
   SYMBOL,
   toSnapshotInputs,
@@ -38,15 +40,6 @@ const TONE: Record<DiffTone, string> = {
 };
 const GOOD_CONFIDENCE = 0.85;
 const COLS = 6;
-
-/** New rows from a re-merge are added; rows already on screen keep the user's edits. */
-function sync(prev: ReviewRow[], next: MatchedRow[]): ReviewRow[] {
-  const old = new Map(prev.map((r) => [r.id, r]));
-  return initReview(next).map((r) => {
-    const o = old.get(r.id);
-    return o && o.initialText === r.initialText ? { ...r, excluded: o.excluded, ownerChoice: o.ownerChoice, amountText: o.amountText } : r;
-  });
-}
 
 function subtotals(rows: ReviewRow[]): { currency: Currency; total: number }[] {
   const sums = new Map<Currency, number>();
@@ -204,11 +197,11 @@ export function ReviewTable({ rows, month: initialMonth, save, onSaved, onCancel
   const [error, setError] = useState<string | null>(null);
   const monthId = useId();
 
-  useEffect(() => setItems((prev) => sync(prev, rows)), [rows]);
+  useEffect(() => setItems((prev) => mergeReview(prev, rows)), [rows]);
 
   const groups = useMemo(() => groupByOwner(items), [items]);
   const check = useMemo(() => canConfirm(items), [items]);
-  const monthOk = /^\d{4}-(0[1-9]|1[0-2])$/.test(month);
+  const monthOk = isValidMonth(month);
   const blocked = !check.ok || !monthOk || saving;
 
   const patch = (id: string, p: Parameters<RowProps["onChange"]>[0]) => {
