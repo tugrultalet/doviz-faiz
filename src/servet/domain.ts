@@ -31,9 +31,3 @@ export function accountKey(b: Pick<Balance, "bank" | "owner" | "kind" | "currenc
     s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ı/g, "i").replace(/\s+/g, "");
   return [n(b.bank), b.owner, n(b.kind), b.currency].join("|");
 }
-
-/** Her hesap için (cur - prev); önceki ayda olmayan hesap tutarının kendisi, yalnız prev'de olan yok sayılır. */
-export function diffAgainst(cur: Balance[], prev: Balance[]): Map<string, number> {
-  const before = new Map(prev.map((p) => [accountKey(p), p.amount]));
-  return new Map(cur.map((c) => [accountKey(c), c.amount - (before.get(accountKey(c)) ?? 0)]));
-}

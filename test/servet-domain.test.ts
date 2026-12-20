@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { accountKey, diffAgainst, totals, type Balance } from "../src/servet/domain.js";
+import { accountKey, totals, type Balance } from "../src/servet/domain.js";
 
 const r = { USD: 50, EUR: 55, GOLD_GRAM: 6000 };
 
@@ -27,16 +27,5 @@ describe("servet domain", () => {
     expect(accountKey({ bank: "IŞBANK", owner: "personal", kind: "Vadesiz", currency: "TRY" })).toBe(
       accountKey({ bank: "işbank", owner: "personal", kind: "vadesiz", currency: "TRY" }),
     );
-  });
-
-  it("diffAgainst returns change per account, new account counts fully", () => {
-    const b = (bank: string, amount: number): Balance => ({
-      bank, owner: "personal", kind: "Vadesiz", currency: "TRY", amount,
-    });
-    const d = diffAgainst([b("QNB", 120), b("Garanti", 50)], [b("QNB", 100), b("Akbank", 999)]);
-    expect(d.get(accountKey(b("QNB", 0)))).toBe(20);
-    expect(d.get(accountKey(b("Garanti", 0)))).toBe(50);
-    expect(d.has(accountKey(b("Akbank", 0)))).toBe(false);
-    expect(d.size).toBe(2);
   });
 });
