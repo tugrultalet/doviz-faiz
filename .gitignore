@@ -2,3 +2,5 @@ node_modules
 dist
 .env
 .netlify
+public/servet/
+*.tsbuildinfo

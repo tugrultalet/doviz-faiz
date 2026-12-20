@@ -2,7 +2,7 @@
 # Set EVDS_API_KEY in the site's environment variables.
 [build]
   publish = "public"
-  command = "npm test"
+  command = "npm test && npm run build:servet"
 
 [functions]
   node_bundler = "esbuild"
@@ -12,3 +12,8 @@
   for = "/*"
   [headers.values]
     Cache-Control = "no-cache"
+
+[[redirects]]
+  from = "/servet/*"
+  to = "/servet/index.html"
+  status = 200

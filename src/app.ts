@@ -174,5 +174,7 @@ export function createApp(
     if (!c.req.path.startsWith("/api/")) c.header("Cache-Control", "no-cache");
   });
   app.use("/*", serveStatic({ root: "./public" }));
+  // Servet SPA (built into public/servet): unknown /servet/* paths get its index.html.
+  app.get("/servet/*", serveStatic({ root: "./public", path: "/servet/index.html" }));
   return app;
 }
